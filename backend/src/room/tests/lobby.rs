@@ -8,6 +8,7 @@ fn ready_only_changes_in_the_lobby() {
         votes: HashMap::new(),
         number: 1,
         ends_at: Instant::now(),
+        deck_for: None,
     };
     room.set_ready(1, true);
     assert_eq!(error_code(phones[0].try_recv().ok()), "not_in_lobby");
@@ -23,6 +24,7 @@ fn points_to_win_only_change_in_the_lobby() {
         votes: HashMap::new(),
         number: 1,
         ends_at: Instant::now(),
+        deck_for: None,
     };
     room.set_points_to_win(alex, 10);
     assert_eq!(error_code(messages.try_recv().ok()), "not_in_lobby");

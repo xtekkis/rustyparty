@@ -1,5 +1,5 @@
 // Every game lives in its own folder, like games/bad_takes, and is built from three things here:
-// - GameInfo: what the vote screen shows, and how many players the game takes
+// - GameInfo: what the vote screen shows, how many players the game takes, and its decks
 // - Game: the rules. The room calls it when something happens, and it answers by writing
 //   messages and timers into a GameCtx. It never touches the network, real time or the database
 // - view_for: the only way something private, like a hand of cards, reaches one player
@@ -98,8 +98,18 @@ pub struct GameInfo {
     pub description: &'static str,
     pub min_players: usize,
     pub max_players: usize,
-    // Makes a fresh game when this one wins the vote
-    pub create: fn(&RoomSettings) -> Box<dyn Game>,
+    // The sets of cards players vote between once this game wins. With fewer than two there's
+    // no deck vote
+    pub decks: &'static [DeckInfo],
+    // Makes a fresh game when this one wins the vote, with the deck that won the deck vote
+    pub create: fn(&RoomSettings, Option<&str>) -> Box<dyn Game>,
+}
+
+// A set of cards for a game, as the deck vote shows it
+pub struct DeckInfo {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub description: &'static str,
 }
 
 impl GameInfo {
@@ -145,7 +155,8 @@ mod tests {
             description: "A game for tests",
             min_players,
             max_players,
-            create: |_| unreachable!("not started in these tests"),
+            decks: &[],
+            create: |_, _| unreachable!("not started in these tests"),
         }
     }
 

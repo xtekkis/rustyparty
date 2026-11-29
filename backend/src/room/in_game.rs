@@ -13,12 +13,17 @@ use crate::protocol::ServerMessage;
 pub(super) const RESULTS_DURATION: Duration = Duration::from_secs(10);
 
 impl Room {
-    // Start a fresh game with everyone who has a seat
-    pub(super) fn start_game(&mut self, info: &GameInfo, me: &WeakSender<RoomCommand>) {
+    // Start a fresh game with everyone who has a seat, dealt from the deck that won if it has decks
+    pub(super) fn start_game(
+        &mut self,
+        info: &GameInfo,
+        deck: Option<&str>,
+        me: &WeakSender<RoomCommand>,
+    ) {
         self.games_started += 1;
         let number = self.games_started;
 
-        let mut game = (info.create)(&self.settings);
+        let mut game = (info.create)(&self.settings, deck);
         let players: Vec<u32> = self.players.iter().map(|player| player.id).collect();
         let mut ctx = GameCtx::default();
         // Anyone whose phone is down right now gets a seat, but isn't waited for or made judge

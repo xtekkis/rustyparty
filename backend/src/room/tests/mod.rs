@@ -30,6 +30,7 @@ fn last_phase(messages: &mut UnboundedReceiver<ServerMessage>) -> Option<RoomPha
 
 mod bad_takes;
 mod countdown;
+mod deck_vote;
 mod games;
 mod joining;
 mod lobby;
@@ -109,8 +110,8 @@ fn game_messages(messages: &mut UnboundedReceiver<ServerMessage>) -> (Vec<Value>
 
 // Bad Takes dealt from a seeded deck, so the room tests get the same cards every run
 fn bad_takes() -> GameInfo {
-    fn create(settings: &RoomSettings) -> Box<dyn Game> {
-        let cards = deck::starter_deck();
+    fn create(settings: &RoomSettings, deck_id: Option<&str>) -> Box<dyn Game> {
+        let cards = deck::deck_by_id(deck_id);
         Box::new(BadTakes::new(
             settings.points_to_win,
             cards.prompts.clone(),

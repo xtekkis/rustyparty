@@ -5,7 +5,7 @@ use super::*;
 async fn reconnecting_mid_game_shows_the_game_at_once() {
     let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     room.game_action(1, json!({ "kind": "press" }), &me);
     let token = room.players[0].token.clone();
 

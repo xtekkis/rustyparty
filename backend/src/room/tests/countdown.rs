@@ -17,7 +17,7 @@ async fn game_views_say_how_long_the_countdown_has_left() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, _reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
     assert_eq!(view_ends_in(&mut phones[0]), Some(Some(60)));
 
     // Half a second gone still shows 60
@@ -35,7 +35,7 @@ async fn a_phone_coming_back_gets_the_time_left() {
     let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, _reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
     tokio::time::sleep(Duration::from_secs(20)).await;
 
     let token = room.players[1].token.clone();
@@ -49,7 +49,7 @@ async fn the_countdown_follows_the_latest_timer() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, _reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
     for player_id in [2, 3] {
         let (_, view) = game_messages(&mut phones[player_id as usize - 1]);
         play_first_cards(&mut room, player_id, &view, &me);
@@ -73,7 +73,7 @@ async fn a_finished_game_has_no_countdown() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, _reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
 
     // Too few players left, with most of the 60 seconds still to go
     room.leave(3, &me);

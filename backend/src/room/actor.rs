@@ -45,6 +45,10 @@ pub enum RoomCommand {
         player_id: u32,
         game: String,
     },
+    VoteDeck {
+        player_id: u32,
+        deck: String,
+    },
     GameAction {
         player_id: u32,
         action: Value,
@@ -169,6 +173,7 @@ impl Room {
             RoomCommand::SetAvatar { player_id, avatar } => self.set_avatar(player_id, avatar),
             RoomCommand::Ready { player_id, ready } => self.set_ready(player_id, ready),
             RoomCommand::Vote { player_id, game } => self.vote(player_id, &game),
+            RoomCommand::VoteDeck { player_id, deck } => self.vote_deck(player_id, &deck),
             RoomCommand::GameAction { player_id, action } => {
                 self.game_action(player_id, action, me)
             }

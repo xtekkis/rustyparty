@@ -105,7 +105,7 @@ fn bad_takes_is_in_the_registry() {
 
 #[test]
 fn registry_makes_a_game_with_the_room_settings() {
-    let mut game = (info().create)(&RoomSettings { points_to_win: 5 });
+    let mut game = (info().create)(&RoomSettings { points_to_win: 5 }, None);
     game.start(&[1, 2, 3], &mut GameCtx::default());
     assert_eq!(game.view_for(1)["points_to_win"], 5);
     assert!(!game.is_finished());

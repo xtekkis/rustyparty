@@ -7,6 +7,7 @@ export type ClientMessage =
   | { type: 'set_avatar'; avatar: string | null }
   | { type: 'ready'; ready: boolean }
   | { type: 'vote'; game: string }
+  | { type: 'vote_deck'; deck: string }
   | { type: 'room_settings'; points_to_win: number }
   | { type: 'game_action'; action: unknown }
   | { type: 'kick'; player_id: number }
@@ -57,9 +58,11 @@ export type ServerMessage =
       // The running game's id, while the room is in a game or showing its results
       game: string | null
     }
-  // votes: game id to the ids of the players who voted for it
-  | { type: 'vote_state'; options: VoteOption[]; votes: Record<string, number[]>; ends_in: number }
-  | { type: 'vote_result'; game: string; tie_break: boolean }
+  // votes: game or deck id to the ids of the players who voted for it. deck_for: the game whose
+  // deck is being picked, null in the game vote
+  | { type: 'vote_state'; options: VoteOption[]; votes: Record<string, number[]>; ends_in: number; deck_for: string | null }
+  // deck: the deck that won, null at the end of the game vote
+  | { type: 'vote_result'; game: string; deck: string | null; tie_break: boolean }
   // ends_in: seconds left on the game's latest timer
   | { type: 'game_view'; view: unknown; ends_in: number | null }
   | { type: 'game_event'; event: unknown }

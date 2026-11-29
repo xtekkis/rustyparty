@@ -21,10 +21,11 @@ pub static DUMMY_INFO: GameInfo = GameInfo {
     description: "Press the button, first to 3 wins",
     min_players: MIN_PLAYERS,
     max_players: 10,
+    decks: &[],
     create,
 };
 
-pub fn create(_settings: &RoomSettings) -> Box<dyn Game> {
+pub fn create(_settings: &RoomSettings, _deck: Option<&str>) -> Box<dyn Game> {
     Box::new(DummyGame::default())
 }
 
@@ -217,7 +218,7 @@ mod tests {
     #[test]
     fn registry_entry_makes_a_fresh_game() {
         let settings = RoomSettings { points_to_win: 7 };
-        let game = (DUMMY_INFO.create)(&settings);
+        let game = (DUMMY_INFO.create)(&settings, None);
         assert!(!game.is_finished());
         assert!(DUMMY_INFO.fits(3));
     }

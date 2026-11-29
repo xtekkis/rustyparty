@@ -21,6 +21,10 @@ pub enum ClientMessage {
     Vote {
         game: String,
     },
+    // A vote in the deck vote that follows the game vote
+    VoteDeck {
+        deck: String,
+    },
     RoomSettings {
         points_to_win: u8,
     },
@@ -95,13 +99,17 @@ pub enum ServerMessage {
     },
     VoteState {
         options: Vec<VoteOption>,
-        // Game id to the ids of the players who voted for it
+        // Game or deck id to the ids of the players who voted for it
         votes: BTreeMap<&'static str, Vec<u32>>,
         // Seconds until voting closes
         ends_in: u64,
+        // The game whose deck is being picked, none in the game vote
+        deck_for: Option<&'static str>,
     },
     VoteResult {
         game: String,
+        // The deck that won, none at the end of the game vote
+        deck: Option<String>,
         tie_break: bool,
     },
     GameView {

@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use deck::{AnswerCard, CardId, Deck, PromptCard};
 use state::Phase;
 
-use super::{Game, GameCtx, GameError, GameInfo, PlayerId, TimerId};
+use super::{DeckInfo, Game, GameCtx, GameError, GameInfo, PlayerId, TimerId};
 use crate::protocol::RoomSettings;
 
 pub const HAND_SIZE: usize = 7;
@@ -65,18 +65,39 @@ pub fn info() -> GameInfo {
         name: "Bad Takes",
         description: "Fill in the blank with your funniest card. The judge picks the winner.",
         min_players: MIN_PLAYERS,
-        max_players: max_players(deck::starter_deck().answers.len()),
+        // The smaller deck sets the limit, so either one has enough cards
+        max_players: max_players(
+            deck::starter_deck()
+                .answers
+                .len()
+                .min(deck::spicy_deck().answers.len()),
+        ),
+        decks: DECKS,
         create,
     }
 }
+
+// What players vote between once Bad Takes wins
+const DECKS: &[DeckInfo] = &[
+    DeckInfo {
+        id: deck::STARTER_ID,
+        name: "Starter",
+        description: "Cheeky and rude. Good for most groups.",
+    },
+    DeckInfo {
+        id: deck::SPICY_ID,
+        name: "Spicy",
+        description: "Filthier and darker. Not for the easily shocked.",
+    },
+];
 
 // Half the answers stay in the draw pile, so hands get fresh cards instead of the ones just played
 fn max_players(answer_count: usize) -> usize {
     (answer_count / (HAND_SIZE * 2)).min(MAX_PLAYERS)
 }
 
-fn create(settings: &RoomSettings) -> Box<dyn Game> {
-    let cards = deck::starter_deck();
+fn create(settings: &RoomSettings, deck_id: Option<&str>) -> Box<dyn Game> {
+    let cards = deck::deck_by_id(deck_id);
     Box::new(BadTakes::new(
         settings.points_to_win,
         cards.prompts.clone(),

@@ -124,13 +124,17 @@ export function RemovedScreen({ kind, onHome }: RemovedScreenProps) {
   );
 }
 
-export interface GameVoteScreenProps { games: GameOption[]; myVote?: string; seconds: number; votedCount: number; playerCount: number; onVote: (gameId: string) => void; }
-export function GameVoteScreen({ games, myVote, seconds, votedCount, playerCount, onVote }: GameVoteScreenProps) {
+export interface GameVoteScreenProps {
+  games: GameOption[]; myVote?: string; seconds: number; votedCount: number; playerCount: number; onVote: (gameId: string) => void;
+  /** Added in rustyparty: "Pick a deck" for the deck vote. */
+  title?: string;
+}
+export function GameVoteScreen({ games, myVote, seconds, votedCount, playerCount, onVote, title = 'Pick a game' }: GameVoteScreenProps) {
   // Games people can pick sit closest to the thumb.
   const ordered = [...games].sort((a, b) => Number(!!b.unavailableReason) - Number(!!a.unavailableReason));
   return (
     <Screen
-      glance={<><TopBar timer={<Countdown seconds={seconds} />}>Pick a game</TopBar><Strip>{votedCount} of {playerCount} voted</Strip></>}
+      glance={<><TopBar timer={<Countdown seconds={seconds} />}>{title}</TopBar><Strip>{votedCount} of {playerCount} voted</Strip></>}
       thumb={<div className={styles.games}>{ordered.map((g) => <GameCard key={g.id} game={g} selected={g.id === myVote} onSelect={() => onVote(g.id)} />)}</div>} />
   );
 }

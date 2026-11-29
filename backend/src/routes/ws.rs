@@ -195,6 +195,7 @@ async fn handle_text(
                 ClientMessage::SetAvatar { avatar } => RoomCommand::SetAvatar { player_id, avatar },
                 ClientMessage::Ready { ready } => RoomCommand::Ready { player_id, ready },
                 ClientMessage::Vote { game } => RoomCommand::Vote { player_id, game },
+                ClientMessage::VoteDeck { deck } => RoomCommand::VoteDeck { player_id, deck },
                 ClientMessage::GameAction { action } => {
                     RoomCommand::GameAction { player_id, action }
                 }

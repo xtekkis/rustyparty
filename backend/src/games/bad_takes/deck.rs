@@ -24,9 +24,21 @@ pub fn starter_deck() -> &'static DeckFile {
     &STARTER
 }
 
-// Raunchier and darker. Only tests use it until the host can pick a deck
+// Raunchier and darker
 pub fn spicy_deck() -> &'static DeckFile {
     &SPICY
+}
+
+// The ids the deck vote uses
+pub const STARTER_ID: &str = "starter";
+pub const SPICY_ID: &str = "spicy";
+
+// The cards for the deck that won the deck vote, the starter deck if there wasn't one
+pub fn deck_by_id(id: Option<&str>) -> &'static DeckFile {
+    match id {
+        Some(SPICY_ID) => spicy_deck(),
+        _ => starter_deck(),
+    }
 }
 
 // A card with one or two gaps, read out by the judge

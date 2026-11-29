@@ -6,7 +6,7 @@ async fn finished_game_shows_results_then_the_lobby() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, mut reminders) = mpsc::channel(8);
     let me = commands.downgrade();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
 
     // Three presses win the dummy game
     for _ in 0..3 {
@@ -73,7 +73,7 @@ async fn the_phase_follows_the_game_to_the_results_and_back() {
     let (commands, mut reminders) = mpsc::channel(8);
     let me = commands.downgrade();
 
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     assert_eq!(last_phase(&mut phones[0]), Some(RoomPhase::InGame));
 
     for _ in 0..3 {
@@ -106,7 +106,7 @@ async fn the_lobby_says_which_game_is_running() {
     let (commands, mut reminders) = mpsc::channel(8);
     let me = commands.downgrade();
 
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     assert_eq!(last_game_id(&mut phones[0]), Some(Some("dummy")));
 
     // Still known on the results, which show that game's scores
@@ -131,7 +131,7 @@ async fn the_lobby_says_which_game_is_running() {
 async fn a_late_joiner_hears_which_game_is_running() {
     let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
 
     let (connection, mut late) = mpsc::unbounded_channel();
     room.join("Lee".to_string(), None, None, connection, &me);
@@ -142,7 +142,7 @@ async fn a_late_joiner_hears_which_game_is_running() {
 async fn the_lobby_arrives_before_the_games_first_view() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
 
     let first = drain(&mut phones[0]).into_iter().find(|message| {
         matches!(
@@ -163,7 +163,7 @@ async fn the_lobby_arrives_before_the_games_first_view() {
 async fn a_phone_coming_back_during_the_results_hears_the_phase() {
     let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     for _ in 0..3 {
         room.game_action(1, json!({ "kind": "press" }), &me);
     }
@@ -179,7 +179,7 @@ async fn a_phone_coming_back_during_the_results_hears_the_phase() {
 async fn unfinished_game_keeps_going() {
     let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     room.game_action(1, json!({ "kind": "press" }), &me);
 
     room.finish_game_if_over(&me);
@@ -204,7 +204,7 @@ async fn everyone_gets_their_own_view_after_each_game_event() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
 
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     for phone in &mut phones {
         assert_eq!(last_game_view(phone), Some(json!({ "presses": 0 })));
     }
@@ -229,7 +229,7 @@ async fn everyone_gets_their_own_view_after_each_game_event() {
 async fn refused_action_sends_no_views() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     last_game_view(&mut phones[1]);
 
     room.game_action(1, json!({ "kind": "dance" }), &me);
@@ -240,7 +240,7 @@ async fn refused_action_sends_no_views() {
 async fn refused_game_action_is_explained() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     while phones[0].try_recv().is_ok() {}
 
     room.game_action(1, json!({ "kind": "dance" }), &me);
@@ -261,7 +261,7 @@ fn game_action_outside_a_game_is_refused() {
 async fn starting_a_game_runs_its_start() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, mut receiver) = mpsc::channel(8);
-    room.start_game(&DUMMY_INFO, &commands.downgrade());
+    room.start_game(&DUMMY_INFO, None, &commands.downgrade());
 
     assert!(matches!(room.state, RoomState::InGame { number: 1, .. }));
     for phone in &mut phones {
@@ -289,8 +289,8 @@ async fn starting_a_game_runs_its_start() {
 async fn each_game_gets_a_new_number() {
     let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, _receiver) = mpsc::channel(8);
-    room.start_game(&DUMMY_INFO, &commands.downgrade());
-    room.start_game(&DUMMY_INFO, &commands.downgrade());
+    room.start_game(&DUMMY_INFO, None, &commands.downgrade());
+    room.start_game(&DUMMY_INFO, None, &commands.downgrade());
     assert!(matches!(room.state, RoomState::InGame { number: 2, .. }));
 }
 
@@ -356,7 +356,7 @@ fn game_timer_only_reaches_the_game_that_asked() {
 async fn the_game_hears_when_someone_leaves_for_good() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim", "Lee"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     last_game_event(&mut phones[0]);
 
     room.leave(4, &me);
@@ -375,7 +375,7 @@ async fn the_game_hears_when_someone_leaves_for_good() {
 async fn the_game_hears_when_a_grace_period_runs_out() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim", "Lee"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
     let since = Instant::now();
     room.player_mut(4)
         .expect("Lee is in the room")
@@ -399,7 +399,7 @@ async fn the_game_hears_when_a_grace_period_runs_out() {
 async fn late_joiner_is_passed_to_the_game() {
     let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
-    room.start_game(&DUMMY_INFO, &me);
+    room.start_game(&DUMMY_INFO, None, &me);
 
     let (connection, mut messages) = mpsc::unbounded_channel();
     let lee = room

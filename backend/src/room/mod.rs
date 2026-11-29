@@ -19,7 +19,7 @@ use std::time::Duration;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
-use crate::games::{GAMES, Game, GameInfo};
+use crate::games::{GAMES, Game, GameInfo, find_game};
 use crate::protocol::{LobbyPlayer, RoomPhase, RoomSettings, ServerMessage, VoteOption};
 pub use nickname::clean_nickname;
 use nickname::nickname_key;
@@ -50,11 +50,13 @@ pub fn seconds_until(moment: Instant) -> u64 {
 pub enum RoomState {
     Lobby,
     Voting {
-        // Player id to the id of the game they picked
+        // Player id to the id of the game, or the deck, they picked
         votes: HashMap<u32, &'static str>,
         // Counts up with every vote, so an old time limit can't end a new vote
         number: u32,
         ends_at: Instant,
+        // The game whose deck is being picked, none in the game vote
+        deck_for: Option<&'static str>,
     },
     InGame {
         game: Box<dyn Game>,
@@ -247,22 +249,40 @@ impl Room {
         Some(token)
     }
 
-    // The games on offer, as everyone sees them
+    // The games on offer, or the winning game's decks, as everyone sees them
     pub fn vote_message(&self) -> ServerMessage {
+        let deck_for = match self.state {
+            RoomState::Voting { deck_for, .. } => deck_for,
+            _ => None,
+        };
         // Everyone with a seat counts, players in their grace period will be in the game too
         let player_count = self.players.len();
-        let options = self
-            .games
-            .iter()
-            .map(|game| VoteOption {
-                id: game.id,
-                name: game.name,
-                description: game.description,
-                min_players: game.min_players,
-                max_players: game.max_players,
-                available: game.fits(player_count),
-            })
-            .collect();
+        let options = match deck_for.and_then(|id| find_game(self.games, id)) {
+            Some(game) => game
+                .decks
+                .iter()
+                .map(|deck| VoteOption {
+                    id: deck.id,
+                    name: deck.name,
+                    description: deck.description,
+                    min_players: game.min_players,
+                    max_players: game.max_players,
+                    available: true,
+                })
+                .collect(),
+            None => self
+                .games
+                .iter()
+                .map(|game| VoteOption {
+                    id: game.id,
+                    name: game.name,
+                    description: game.description,
+                    min_players: game.min_players,
+                    max_players: game.max_players,
+                    available: game.fits(player_count),
+                })
+                .collect(),
+        };
 
         let mut votes: BTreeMap<&'static str, Vec<u32>> = BTreeMap::new();
         let mut ends_in = 0;
@@ -286,6 +306,7 @@ impl Room {
             options,
             votes,
             ends_in,
+            deck_for,
         }
     }
 

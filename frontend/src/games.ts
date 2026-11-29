@@ -15,7 +15,7 @@ export function unavailableReason(option: VoteOption, players: number): string |
   return `takes up to ${option.max_players} players`
 }
 
-// Every game in a vote, with the avatars of who voted for it
+// Every game, or every deck of the winning game, in a vote, with the avatars of who voted for it
 export function gameOptions(vote: Of<'vote_state'>, lobby: Of<'lobby'>): GameOption[] {
   const votersFor = (game: string) =>
     (vote.votes[game] ?? []).flatMap((id) => {
@@ -27,7 +27,8 @@ export function gameOptions(vote: Of<'vote_state'>, lobby: Of<'lobby'>): GameOpt
     id: option.id,
     name: option.name,
     description: option.description,
-    world: WORLDS[option.id],
+    // A deck takes its game's look
+    world: WORLDS[vote.deck_for ?? option.id],
     voters: votersFor(option.id),
     // A game that doesn't fit is greyed out, with why
     unavailableReason: unavailableReason(option, lobby.players.length),

@@ -39,7 +39,10 @@ async fn vote_ends_when_everyone_voted() {
 
     let mut result = None;
     while let Ok(message) = phones[1].try_recv() {
-        if let ServerMessage::VoteResult { game, tie_break } = message {
+        if let ServerMessage::VoteResult {
+            game, tie_break, ..
+        } = message
+        {
             result = Some((game, tie_break));
         }
     }
@@ -213,6 +216,7 @@ fn voting_room(nicknames: &[&str]) -> (Room, Vec<UnboundedReceiver<ServerMessage
         votes: HashMap::new(),
         number: 1,
         ends_at: Instant::now(),
+        deck_for: None,
     };
     (room, phones)
 }
@@ -275,6 +279,7 @@ static TWO_GAMES: [GameInfo; 2] = [
         description: "A game for tests",
         min_players: 3,
         max_players: 10,
+        decks: &[],
         create: crate::games::dummy::create,
     },
     GameInfo {
@@ -283,6 +288,7 @@ static TWO_GAMES: [GameInfo; 2] = [
         description: "Another game for tests",
         min_players: 3,
         max_players: 10,
+        decks: &[],
         create: crate::games::dummy::create,
     },
 ];
@@ -342,6 +348,7 @@ fn vote_marks_games_that_dont_fit() {
             description: "For 3 to 4 players",
             min_players: 3,
             max_players: 4,
+            decks: &[],
             create: crate::games::dummy::create,
         },
         GameInfo {
@@ -350,6 +357,7 @@ fn vote_marks_games_that_dont_fit() {
             description: "For 5 to 8 players",
             min_players: 5,
             max_players: 8,
+            decks: &[],
             create: crate::games::dummy::create,
         },
     ];

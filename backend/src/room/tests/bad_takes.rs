@@ -6,7 +6,7 @@ async fn a_full_round_of_bad_takes() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, mut reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
 
     // Everyone gets 7 cards, Alex judges, and they all see the same prompt
     let views: Vec<Value> = phones
@@ -72,7 +72,7 @@ async fn a_slow_judge_gives_the_point_to_a_random_answer() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, mut reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
     for player_id in [2, 3] {
         let (_, view) = game_messages(&mut phones[player_id as usize - 1]);
         play_first_cards(&mut room, player_id, &view, &me);
@@ -104,7 +104,7 @@ async fn the_judge_leaving_cancels_the_round() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim", "Lee"]);
     let (commands, _reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
     let (_, sam_sees) = game_messages(&mut phones[1]);
     let sams_cards = play_first_cards(&mut room, 2, &sam_sees, &me);
 
@@ -154,7 +154,7 @@ async fn hands_are_never_sent_to_other_players() {
     let mut views = vec![Value::Null; phones.len()];
 
     // A whole round and the start of the next: deal, play, pull, judge, reveal, refill
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
     read_all(&mut phones, &mut seen, &mut views);
     for player_id in [2, 3, 4] {
         play_first_cards(&mut room, player_id, &views[player_id as usize - 1], &me);
@@ -194,7 +194,7 @@ async fn a_dropped_phone_doesnt_hold_up_the_round() {
     // Lee's phone is already down when the game starts
     let lee = room.players[3].sender.clone();
     room.disconnect(4, &lee, &me);
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
 
     // Sam and Kim play, and nobody waits for Lee
     let views: Vec<Value> = phones[1..3]
@@ -215,7 +215,7 @@ async fn a_judge_whose_phone_drops_is_replaced_after_a_moment() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (commands, mut reminders) = mpsc::channel(16);
     let me = commands.downgrade();
-    room.start_game(&bad_takes(), &me);
+    room.start_game(&bad_takes(), None, &me);
     game_messages(&mut phones[1]);
 
     // Alex is judging when his phone drops
