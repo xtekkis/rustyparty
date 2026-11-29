@@ -3,7 +3,12 @@ import { Avatar } from '../../primitives/Avatar';
 import type { PlayerView } from '../../types';
 import styles from './badTakes.module.css';
 
-const lowerFirst = (s: string) => s.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase());
+/** Changed in rustyparty: an answer keeps its capital letter when its blank starts a sentence: at the start, after ". ", "? " or "! " (but not "vs. "), or after an opening quote. */
+const startsSentence = (before: string, first: boolean) => (first && before === '') || (/[.?!]\s+$/.test(before) && !/\bvs\.\s+$/.test(before)) || /(^|[\s:])["“]$/.test(before);
+const fitAnswer = (answer: string, before: string, first: boolean) => {
+  const text = answer.replace(/\.$/, '');
+  return startsSentence(before, first) ? text : text.replace(/^./, (c) => c.toLowerCase());
+};
 
 export interface PromptCardProps {
   /** Prompt text with ____ for each blank. */
@@ -25,7 +30,7 @@ export function PromptCard({ text, answers = [], numbered, size = 'normal' }: Pr
           <Fragment key={i}>
             {part}
             {i < parts.length - 1 ? (answer
-              ? <span className={styles.fill}>{numbered ? <span className={styles.num}>{i + 1}</span> : null}{lowerFirst(answer)}</span>
+              ? <span className={styles.fill}>{numbered ? <span className={styles.num}>{i + 1}</span> : null}{fitAnswer(answer, part, i === 0)}</span>
               : <span className={styles.blank} role="img" aria-label="blank" />) : null}
           </Fragment>
         );
