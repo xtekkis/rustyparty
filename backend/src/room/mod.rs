@@ -161,6 +161,7 @@ impl Room {
             disconnected_since: None,
             token: generate_token(),
             sender,
+            wins: 0,
         });
         self.players.last().expect("player was just added")
     }
@@ -334,6 +335,7 @@ impl Room {
                 reconnect_in: player
                     .disconnected_since
                     .map(|since| seconds_until(since + DISCONNECT_GRACE)),
+                wins: player.wins,
             })
             .collect();
         let (phase, game) = match self.state {

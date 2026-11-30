@@ -18,6 +18,8 @@ pub struct Player {
     pub token: String,
     // Messages for this player's connection
     pub sender: UnboundedSender<ServerMessage>,
+    // Games won since they joined this room. Gone when they leave or the room closes
+    pub wins: u32,
 }
 
 // Avatar ids. The frontend draws each one

@@ -11,10 +11,15 @@ fn reaching_the_points_to_win_ends_the_game() {
     let ctx = pick(&mut game, 1, sams_card).unwrap();
     assert_eq!(ctx.outgoing[0]["last_round"], true);
     assert!(!game.is_finished(), "everyone sees the winning card first");
+    assert!(
+        game.winners().is_empty(),
+        "a round's winner hasn't won the game yet"
+    );
 
     let mut ctx = GameCtx::default();
     game.handle_timer(game.timer_id(Timer::Reveal), &mut ctx);
     assert!(game.is_finished());
+    assert_eq!(game.winners(), [2]);
     assert_eq!(game.view_for(3)["phase"], "game_over");
     assert_eq!(game.round, 1, "no next round");
     assert_eq!(
@@ -53,6 +58,7 @@ fn too_few_players_during_the_reveal_means_nobody_won_the_game() {
     let mut ctx = GameCtx::default();
     game.player_left(3, &mut ctx);
     assert!(game.is_finished());
+    assert!(game.winners().is_empty());
     assert_eq!(ctx.outgoing[0]["winner"], json!(null));
     assert_eq!(ctx.outgoing[0]["cards"], json!(null));
     assert_eq!(game.view_for(1)["winner"], json!(null));

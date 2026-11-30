@@ -89,6 +89,11 @@ pub trait Game: Send {
     fn view_for(&self, player: PlayerId) -> Value;
 
     fn is_finished(&self) -> bool;
+
+    // Who won, once the game is finished. Nobody, if it ended with too few players
+    fn winners(&self) -> Vec<PlayerId> {
+        Vec::new()
+    }
 }
 
 // Facts about a game that don't change. The vote screen is built from these

@@ -370,6 +370,15 @@ impl Game for BadTakes {
     fn is_finished(&self) -> bool {
         self.phase == Phase::GameOver
     }
+
+    // During play `winner` is the round's winner, so it only counts once the game is over
+    fn winners(&self) -> Vec<PlayerId> {
+        if self.is_finished() {
+            self.winner.into_iter().collect()
+        } else {
+            Vec::new()
+        }
+    }
 }
 
 // Ids of every answer card in a message, for tests that check hands stay private.

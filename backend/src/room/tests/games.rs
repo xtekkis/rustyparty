@@ -426,3 +426,66 @@ fn game_messages_reach_everyone() {
         ));
     }
 }
+
+// Each player's wins in the last lobby message this phone got, in join order
+fn last_wins(phone: &mut UnboundedReceiver<ServerMessage>) -> Vec<(String, u32)> {
+    drain(phone)
+        .into_iter()
+        .rev()
+        .find_map(|message| match message {
+            ServerMessage::Lobby { players, .. } => Some(
+                players
+                    .into_iter()
+                    .map(|player| (player.nickname, player.wins))
+                    .collect(),
+            ),
+            _ => None,
+        })
+        .expect("a lobby message")
+}
+
+#[tokio::test]
+async fn the_winner_gets_a_win_that_lasts_while_the_room_is_open() {
+    let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
+    let (_commands, me) = test_me();
+
+    // Sam wins two games in a row
+    for number in 1..=2 {
+        room.start_game(&DUMMY_INFO, None, &me);
+        for _ in 0..3 {
+            room.game_action(2, json!({ "kind": "press" }), &me);
+        }
+        room.finish_game_if_over(&me);
+        room.handle(RoomCommand::ResultsOver { number }, &me);
+    }
+
+    let wins = last_wins(&mut phones[0]);
+    assert_eq!(
+        wins,
+        [
+            ("Alex".to_string(), 0),
+            ("Sam".to_string(), 2),
+            ("Kim".to_string(), 0)
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_game_nobody_won_counts_for_nobody() {
+    let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
+    let (_commands, me) = test_me();
+    room.start_game(&DUMMY_INFO, None, &me);
+
+    // The dummy game's time limit runs out before anyone presses three times
+    room.handle(
+        RoomCommand::GameTimer {
+            game_number: 1,
+            timer: 1,
+        },
+        &me,
+    );
+    room.finish_game_if_over(&me);
+    assert!(matches!(room.state, RoomState::Results { .. }));
+    let wins = last_wins(&mut phones[1]);
+    assert!(wins.iter().all(|(_, wins)| *wins == 0));
+}

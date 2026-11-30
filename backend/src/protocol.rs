@@ -50,6 +50,8 @@ pub struct LobbyPlayer {
     pub connected: bool,
     // Seconds a disconnected player has left to come back
     pub reconnect_in: Option<u64>,
+    // Games won since they joined the room
+    pub wins: u32,
 }
 
 // A game players can vote for

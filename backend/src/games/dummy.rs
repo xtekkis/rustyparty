@@ -34,6 +34,7 @@ pub fn create(_settings: &RoomSettings, _deck: Option<&str>) -> Box<dyn Game> {
 pub struct DummyGame {
     presses: HashMap<PlayerId, u32>,
     finished: bool,
+    winner: Option<PlayerId>,
 }
 
 impl Game for DummyGame {
@@ -73,6 +74,7 @@ impl Game for DummyGame {
         *presses += 1;
         if *presses == PRESSES_TO_WIN {
             self.finished = true;
+            self.winner = Some(player);
             ctx.broadcast(json!({ "event": "won", "winner": player }));
         }
         Ok(())
@@ -108,6 +110,10 @@ impl Game for DummyGame {
 
     fn is_finished(&self) -> bool {
         self.finished
+    }
+
+    fn winners(&self) -> Vec<PlayerId> {
+        self.winner.into_iter().collect()
     }
 }
 

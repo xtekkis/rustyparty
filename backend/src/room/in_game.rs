@@ -167,6 +167,12 @@ impl Room {
         }
 
         let (number, game_id) = (*number, *game_id);
+        // A winner who has already left isn't in the room to count it
+        for winner in game.winners() {
+            if let Some(player) = self.player_mut(winner) {
+                player.wins += 1;
+            }
+        }
         self.state = RoomState::Results { number, game_id };
         tracing::info!("Game {number} finished in room {}", self.code);
         self.broadcast(&self.lobby_message());
