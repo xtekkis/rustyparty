@@ -4,7 +4,7 @@
 .fill{color:var(--fill)}
 .num{display:inline-grid;place-items:center;width:1.15em;height:1.15em;background:var(--fill);color:var(--prompt);font-size:.72em;vertical-align:.1em;margin-right:3px}
 .answer{position:relative;background:var(--card);color:var(--on-card);padding:9px 10px;font:700 16px/1.2 var(--font-takes-body);box-shadow:var(--shadow-hard);border-radius:var(--radius-tile);min-width:0;overflow-wrap:break-word;display:flex;align-items:flex-start;text-align:left;border:0}
-.tappable{cursor:pointer;width:100%;transition:transform .1s ease}
+.tappable{cursor:pointer;width:100%;transition:transform .1s ease,box-shadow .1s ease}
 .tappable:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .answerOn{outline:4px solid var(--selected);outline-offset:-1px;transform:translate(2px,2px);box-shadow:var(--shadow-pressed)}
 .answerWide{grid-column:1/-1}
@@ -41,3 +41,8 @@
 .judgeText{display:flex;flex-wrap:wrap;column-gap:.3em;min-width:0}
 .judgeName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .judging{white-space:nowrap}
+/* from kit update 2: answer cards lift under the mouse */
+@media (hover:hover) and (pointer:fine){
+  .tappable:hover:not(.answerOn):not(:active){transform:translate(-2px,-2px);box-shadow:var(--shadow-lift)}
+}
+@media (prefers-reduced-motion:reduce){.tappable{transition:none}}

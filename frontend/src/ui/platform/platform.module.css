@@ -52,7 +52,7 @@
 .picked{outline:4px solid var(--selected);outline-offset:-4px}
 /* game cards */
 .games{display:grid;gap:var(--space-3)}
-.game{display:block;width:100%;padding:var(--space-3) 14px;border:0;text-align:left;cursor:pointer;box-shadow:var(--shadow-hard);border-radius:var(--radius-tile);color:var(--ink)}
+.game{display:block;width:100%;padding:var(--space-3) 14px;border:0;text-align:left;cursor:pointer;box-shadow:var(--shadow-hard);border-radius:var(--radius-tile);color:var(--ink);transition:transform .08s ease,box-shadow .08s ease}/* transition from kit update 2 */
 .gameWorld{background:var(--ground);color:var(--ink)}
 .gamePlain{background:var(--tile);color:var(--tile-ink)}
 .gameOn{outline:4px solid var(--selected)}
@@ -97,3 +97,9 @@
 .qrButton:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 /* added in rustyparty: a plain tag beside a game or deck name, until the design gives it a look */
 .gameTag{display:inline-block;margin-left:var(--space-2);padding:2px 8px;vertical-align:middle;font:700 13px/1.3 var(--world-body);background:var(--accent);color:var(--on-accent);border-radius:var(--radius-tile);white-space:nowrap}
+/* from kit update 2: keys, game cards, avatar picks and the QR lift under the mouse */
+@media (hover:hover) and (pointer:fine){
+  .key:hover:not(:active):not(:disabled),.game:not(:disabled):hover:not(:active),.pick:hover,.qrButton:hover:not(:active){transform:translate(-2px,-2px);box-shadow:var(--shadow-lift)}
+  .mod:hover,.step button:hover:not(:disabled){background:var(--divider)}
+}
+@media (prefers-reduced-motion:reduce){.game,.qrButton{transition:none}}

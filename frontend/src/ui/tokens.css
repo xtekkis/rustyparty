@@ -50,6 +50,7 @@
   --shadow-hard: 4px 4px 0 #06201a;
   --shadow-key: 3px 3px 0 #06201a;
   --shadow-pressed: 0 0 0 #06201a;
+  --shadow-lift: 6px 6px 0 #06201a;
 }
 [data-theme="bad-takes"] {
   --ground: #581521;
@@ -85,6 +86,7 @@
   --shadow-hard: 4px 4px 0 #24060c;
   --shadow-key: 3px 3px 0 #24060c;
   --shadow-pressed: 0 0 0 #24060c;
+  --shadow-lift: 6px 6px 0 #24060c;
 }
 :root {
   --space-1: 4px;
