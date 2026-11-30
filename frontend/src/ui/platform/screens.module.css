@@ -6,7 +6,7 @@
 .lobbyHead{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2)}
 /* added in rustyparty: the lobby's Leave tile, compact with the icon beside the word */
 .leaveRow{display:flex;gap:var(--space-2)}
-.leaveTile{min-height:var(--tap-min);grid-auto-flow:column;padding:0 var(--space-3);gap:6px}
+.leaveTile{min-height:var(--tap-min);grid-auto-flow:column;align-items:center;padding:0 var(--space-3);gap:6px}/* align-items keeps the word level with the icon */
 .games{display:grid;gap:14px}
 .bigLine{display:block;font:400 25px/1.2 var(--world-display);padding:var(--space-2) 0}
 .resultTitle{margin:0 0 var(--space-2);font:400 34px/1.1 var(--world-display);text-align:center;text-wrap:balance}
