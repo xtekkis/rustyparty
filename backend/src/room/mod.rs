@@ -268,6 +268,7 @@ impl Room {
                     min_players: game.min_players,
                     max_players: game.max_players,
                     available: true,
+                    family_friendly: deck.family_friendly,
                 })
                 .collect(),
             None => self
@@ -280,6 +281,7 @@ impl Room {
                     min_players: game.min_players,
                     max_players: game.max_players,
                     available: game.fits(player_count),
+                    family_friendly: false,
                 })
                 .collect(),
         };

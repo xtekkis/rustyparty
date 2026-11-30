@@ -29,6 +29,7 @@ export function gameOptions(vote: Of<'vote_state'>, lobby: Of<'lobby'>): GameOpt
     description: option.description,
     // A deck takes its game's look
     world: WORLDS[vote.deck_for ?? option.id],
+    tag: option.family_friendly ? 'Family friendly' : undefined,
     voters: votersFor(option.id),
     // A game that doesn't fit is greyed out, with why
     unavailableReason: unavailableReason(option, lobby.players.length),

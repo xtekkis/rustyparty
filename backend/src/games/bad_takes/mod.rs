@@ -65,29 +65,42 @@ pub fn info() -> GameInfo {
         name: "Bad Takes",
         description: "Fill in the blank with your funniest card. The judge picks the winner.",
         min_players: MIN_PLAYERS,
-        // The smaller deck sets the limit, so either one has enough cards
+        // The smallest deck sets the limit, so any of them has enough cards
         max_players: max_players(
-            deck::starter_deck()
-                .answers
-                .len()
-                .min(deck::spicy_deck().answers.len()),
+            [
+                deck::starter_deck(),
+                deck::spicy_deck(),
+                deck::family_deck(),
+            ]
+            .iter()
+            .map(|cards| cards.answers.len())
+            .min()
+            .unwrap_or_default(),
         ),
         decks: DECKS,
         create,
     }
 }
 
-// What players vote between once Bad Takes wins
+// What players vote between once Bad Takes wins. The first is used when nobody picks one
 const DECKS: &[DeckInfo] = &[
     DeckInfo {
         id: deck::STARTER_ID,
         name: "Starter",
         description: "Cheeky and rude. Good for most groups.",
+        family_friendly: false,
+    },
+    DeckInfo {
+        id: deck::FAMILY_ID,
+        name: "Family",
+        description: "Silly, not rude. Fine for kids and grandparents.",
+        family_friendly: true,
     },
     DeckInfo {
         id: deck::SPICY_ID,
         name: "Spicy",
         description: "Filthier and darker. Not for the easily shocked.",
+        family_friendly: false,
     },
 ];
 

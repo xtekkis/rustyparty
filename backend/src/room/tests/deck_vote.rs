@@ -79,8 +79,14 @@ async fn bad_takes_winning_opens_the_deck_vote() {
     let ServerMessage::VoteState { options, .. } = &messages[decks] else {
         unreachable!("found above");
     };
-    let ids: Vec<&str> = options.iter().map(|option| option.id).collect();
-    assert_eq!(ids, ["starter", "spicy"]);
+    let decks: Vec<(&str, bool)> = options
+        .iter()
+        .map(|option| (option.id, option.family_friendly))
+        .collect();
+    assert_eq!(
+        decks,
+        [("starter", false), ("family", true), ("spicy", false)]
+    );
 }
 
 #[tokio::test]

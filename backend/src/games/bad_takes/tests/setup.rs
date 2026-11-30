@@ -88,8 +88,9 @@ fn max_players_keeps_half_the_answers_in_reserve() {
 }
 
 #[test]
-fn the_spicy_deck_seats_as_many_as_the_starter() {
+fn the_other_decks_seat_as_many_as_the_starter() {
     assert_eq!(max_players(deck::spicy_deck().answers.len()), 10);
+    assert_eq!(max_players(deck::family_deck().answers.len()), 10);
 }
 
 #[test]

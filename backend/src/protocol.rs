@@ -62,6 +62,8 @@ pub struct VoteOption {
     pub max_players: usize,
     // False when the room has too few or too many players for it
     pub available: bool,
+    // A deck that's fine for kids. Always false for games
+    pub family_friendly: bool,
 }
 
 // Room settings the host can change

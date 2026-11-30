@@ -10,10 +10,13 @@ pub type CardId = u32;
 // Built into the program, so the server doesn't depend on the folder it's started from
 const STARTER_JSON: &str = include_str!("../../../data/bad_takes_starter.json");
 const SPICY_JSON: &str = include_str!("../../../data/bad_takes_spicy.json");
+const FAMILY_JSON: &str = include_str!("../../../data/bad_takes_family.json");
 
 static STARTER: LazyLock<DeckFile> =
     LazyLock::new(|| built_in(STARTER_JSON, "bad_takes_starter.json"));
 static SPICY: LazyLock<DeckFile> = LazyLock::new(|| built_in(SPICY_JSON, "bad_takes_spicy.json"));
+static FAMILY: LazyLock<DeckFile> =
+    LazyLock::new(|| built_in(FAMILY_JSON, "bad_takes_family.json"));
 
 // A deck that ships with the game. A broken one is a bug, so the server stops with the reason
 fn built_in(json: &str, file: &str) -> DeckFile {
@@ -29,14 +32,21 @@ pub fn spicy_deck() -> &'static DeckFile {
     &SPICY
 }
 
+// Silly, not rude, for kids and grandparents too
+pub fn family_deck() -> &'static DeckFile {
+    &FAMILY
+}
+
 // The ids the deck vote uses
 pub const STARTER_ID: &str = "starter";
 pub const SPICY_ID: &str = "spicy";
+pub const FAMILY_ID: &str = "family";
 
 // The cards for the deck that won the deck vote, the starter deck if there wasn't one
 pub fn deck_by_id(id: Option<&str>) -> &'static DeckFile {
     match id {
         Some(SPICY_ID) => spicy_deck(),
+        Some(FAMILY_ID) => family_deck(),
         _ => starter_deck(),
     }
 }
@@ -213,6 +223,22 @@ mod tests {
         assert_eq!(deck.name, "Spicy");
         assert_eq!(deck.prompts.len(), 52);
         assert_eq!(deck.answers.len(), 155);
+    }
+
+    #[test]
+    fn family_deck_loads() {
+        let deck = family_deck();
+        assert_eq!(deck.name, "Family");
+        assert_eq!(deck.prompts.len(), 50);
+        assert_eq!(deck.answers.len(), 153);
+    }
+
+    #[test]
+    fn each_deck_id_deals_its_own_cards() {
+        assert_eq!(deck_by_id(Some(FAMILY_ID)).name, "Family");
+        assert_eq!(deck_by_id(Some(SPICY_ID)).name, "Spicy");
+        assert_eq!(deck_by_id(Some(STARTER_ID)).name, "Starter");
+        assert_eq!(deck_by_id(None).name, "Starter");
     }
 
     // A small valid deck as JSON text, with one prompt changed by the test

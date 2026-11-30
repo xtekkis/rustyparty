@@ -110,6 +110,8 @@ pub struct DeckInfo {
     pub id: &'static str,
     pub name: &'static str,
     pub description: &'static str,
+    // Fine for kids, so its card can say so
+    pub family_friendly: bool,
 }
 
 impl GameInfo {

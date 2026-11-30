@@ -34,6 +34,8 @@ export interface VoteOption {
   max_players: number
   // False when the room has too few or too many players for it
   available: boolean
+  // A deck that's fine for kids. Always false for games
+  family_friendly: boolean
 }
 
 // Room settings the host can change

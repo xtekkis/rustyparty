@@ -22,4 +22,6 @@ export interface GameOption {
   voters: PlayerView[];
   /** Text shown when the game does not fit the player count. Makes the card unselectable. */
   unavailableReason?: string;
+  /** Added in rustyparty: a short tag beside the name, like "Family friendly" on a deck. */
+  tag?: string;
 }

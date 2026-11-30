@@ -95,3 +95,5 @@
 .qrButton{border:0;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
 .qrButton:active{transform:translate(3px,3px);box-shadow:var(--shadow-pressed)}
 .qrButton:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* added in rustyparty: a plain tag beside a game or deck name, until the design gives it a look */
+.gameTag{display:inline-block;margin-left:var(--space-2);padding:2px 8px;vertical-align:middle;font:700 13px/1.3 var(--world-body);background:var(--accent);color:var(--on-accent);border-radius:var(--radius-tile);white-space:nowrap}
