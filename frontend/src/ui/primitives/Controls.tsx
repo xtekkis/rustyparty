@@ -9,7 +9,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: IconName;
 }
 
-/** The large thumb button. One primary per screen. */
+/** The large thumb button. One primary per screen. Disabled reads as a waiting slot, not a faded button. */
 export function Button({ variant = 'primary', sublabel, icon, children, className, ...rest }: ButtonProps) {
   return (
     <button type="button" {...rest} className={`${styles.button} ${styles[variant]} ${className ?? ''}`}>
