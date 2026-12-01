@@ -5,7 +5,7 @@ import { RoomCode } from '../primitives/Tile';
 import type { World } from '../types';
 import styles from './platform.module.css';
 
-/** Added in rustyparty: a compact Invite tile for a game's top bar. */
+/** Opens the invite card during a game. It sits in the top bar, left of the timer. Restyled in kit update 2. */
 export function InviteTile({ onClick }: { onClick: () => void }) {
   return <ActionTile icon="scan" label="Invite" aria-label="Invite players" className={styles.inviteTile} onClick={onClick} />;
 }

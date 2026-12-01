@@ -38,11 +38,16 @@ export function Strip({ children, tone = 'default', center, role }: StripProps) 
   return <p role={role} className={`${styles.strip} ${tone === 'alert' ? styles.alert : ''} ${center ? styles.textCenter : ''}`}>{children}</p>;
 }
 
-export interface TopBarProps { children: ReactNode; timer?: ReactNode; }
+export interface TopBarProps { children: ReactNode; timer?: ReactNode; /** From kit update 2: sits between the title and the timer, such as the Invite tile. */ extra?: ReactNode; }
 
-/** The first row of a screen: a title or the judge, with the timer on the right. */
-export function TopBar({ children, timer }: TopBarProps) {
-  return <div className={styles.topBar}>{typeof children === 'string' ? <h1 className={styles.title}>{children}</h1> : children}{timer}</div>;
+/** The first row of a screen: a title or the judge, then any extra tile, with the timer on the right. */
+export function TopBar({ children, timer, extra }: TopBarProps) {
+  return (
+    <div className={styles.topBar}>
+      <div className={styles.topLead}>{typeof children === 'string' ? <h1 className={styles.title}>{children}</h1> : children}</div>
+      {extra || timer ? <div className={styles.topEnd}>{extra}{timer}</div> : null}
+    </div>
+  );
 }
 
 /** From kit update 2: three tiles that take turns to hop. For waits the person can't speed up. */

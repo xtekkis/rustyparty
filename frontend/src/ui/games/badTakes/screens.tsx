@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react';
+import { forwardRef } from 'react';
 import { Screen } from '../../primitives/Screen';
 import { Button, Strip, TopBar } from '../../primitives/Controls';
 import { Countdown } from '../../primitives/Countdown';
@@ -11,11 +11,8 @@ import styles from './badTakes.module.css';
 
 const WORLD = 'bad-takes' as const;
 
-/** Added in rustyparty: the Invite tile sits just left of the timer, when the screen has one. */
-function topRight(timer: ReactNode, onInvite?: () => void) {
-  if (!onInvite) return timer;
-  return <div className={styles.topRight}><InviteTile onClick={onInvite} />{timer}</div>;
-}
+/** The Invite tile for the top bar's extra slot, when the screen has one. From kit update 2. */
+const invite = (onInvite?: () => void) => (onInvite ? <InviteTile onClick={onInvite} /> : undefined);
 
 export interface BadTakesPlayScreenProps {
   judge: PlayerView;
@@ -40,7 +37,7 @@ export function BadTakesPlayScreen({ judge, seconds, prompt, blanks, hand, picke
   const playLabel = blanks === 2 ? (ready ? 'Play these cards' : 'Tap two cards') : (ready ? 'Play this card' : 'Tap a card');
   return (
     <Screen world={WORLD}
-      glance={<><TopBar timer={topRight(<Countdown seconds={seconds} />, onInvite)}><JudgeBadge judge={judge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={blanks === 2} /></>}
+      glance={<><TopBar extra={invite(onInvite)} timer={<Countdown seconds={seconds} />}><JudgeBadge judge={judge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={blanks === 2} /></>}
       thumb={<>{blanks === 2 ? <Strip>Pick two cards, in order</Strip> : <PlayedStrip players={others} />}<AnswerHand cards={hand} picked={picked} numbered={blanks === 2} onPick={onPick} />
         {onPlay ? <Button disabled={!ready || sent} onClick={onPlay}>{playLabel}</Button> : null}</>} />
   );
@@ -64,7 +61,7 @@ export interface BadTakesWaitScreenProps {
 export const BadTakesWaitScreen = forwardRef<CardBagHandle, BadTakesWaitScreenProps>(function BadTakesWaitScreen({ judge, isJudge, seconds, prompt, others, mine, allIn, onPull, onInvite }, ref) {
   return (
     <Screen world={WORLD}
-      glance={<><TopBar timer={topRight(allIn ? undefined : <Countdown seconds={seconds} />, onInvite)}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} /></>}
+      glance={<><TopBar extra={invite(onInvite)} timer={allIn ? undefined : <Countdown seconds={seconds} />}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} /></>}
       thumb={<><PlayedStrip players={others} />{mine && !isJudge ? <Strip>You played: {mine.join(' / ')}</Strip> : null}<CardBag ref={ref} />
         {isJudge ? (allIn ? <Button onClick={onPull}>Pull the first card</Button> : <Strip center>Wait for the answers</Strip>) : (allIn ? <Strip center>{judge.nickname} pulls the cards out next</Strip> : null)}</>} />
   );
@@ -88,7 +85,7 @@ export const BadTakesRevealScreen = forwardRef<CardBagHandle, BadTakesRevealScre
   const last = shown >= total;
   return (
     <Screen world={WORLD}
-      glance={<><TopBar timer={topRight(undefined, onInvite)}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={numbered} /></>}
+      glance={<><TopBar extra={invite(onInvite)}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={numbered} /></>}
       thumb={<><RevealProgress total={total} shown={shown} /><CardBag ref={ref} />
         {isJudge ? <Button onClick={onNext}>{last ? `Show all ${total} cards` : 'Pull the next card'}</Button> : <Strip center>{judge.nickname} is reading it out</Strip>}</>} />
   );
@@ -113,7 +110,7 @@ export function BadTakesJudgingScreen({ judge, isJudge, seconds, prompt, answers
   const chosen = isJudge ? answers.find((a) => a.id === selectedId) : undefined;
   return (
     <Screen world={WORLD}
-      glance={<><TopBar timer={topRight(<Countdown seconds={seconds} />, onInvite)}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={chosen?.texts} /></>}
+      glance={<><TopBar extra={invite(onInvite)} timer={<Countdown seconds={seconds} />}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={chosen?.texts} /></>}
       thumb={<><div className={styles.choose}>{answers.map((a) => <AnswerCard key={a.id} text={a.texts.join(' / ')} selected={isJudge && a.id === selectedId} onSelect={isJudge ? () => onSelect?.(a.id) : undefined} />)}</div>
         {isJudge ? <Button disabled={!selectedId} onClick={onConfirm}>{selectedId ? 'Give it the point' : 'Tap the best card'}</Button> : <Strip center>{judge.nickname} is choosing</Strip>}</>} />
   );
