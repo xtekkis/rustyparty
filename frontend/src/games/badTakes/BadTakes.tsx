@@ -1,6 +1,6 @@
 // Bad Takes on a phone: picks the screen from what the game's view says
 import { scoreRows, toPlayerView } from '../../players'
-import { FinalResultsScreen, LateJoinScreen, Screen, Strip } from '../../ui'
+import { FinalResultsScreen, LateJoinScreen, MessageScreen } from '../../ui'
 import { useCountdown } from '../../useCountdown'
 import { useFlash } from '../../useFlash'
 import { useInvite } from '../../useInvite'
@@ -48,7 +48,7 @@ function screenFor(server: Server, seconds: number, secondsToLobby: number, onIn
   if (!welcome || !lobby) return null
   if (!game) {
     // Back during the final results: the server has already let the game go
-    return <Screen centerGlance glance={<Strip center>The game is over</Strip>} />
+    return <MessageScreen title="The game is over" busy />
   }
   const view = game.view as BadTakesView
   const me = welcome.player_id
@@ -156,5 +156,5 @@ function screenFor(server: Server, seconds: number, secondsToLobby: number, onIn
   }
 
   // Only for a moment, when the judge or the round's winner has just left the room
-  return <Screen world="bad-takes" centerGlance glance={<Strip center>Next round coming up</Strip>} />
+  return <MessageScreen world="bad-takes" title="Next round coming up" busy />
 }

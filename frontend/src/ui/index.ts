@@ -14,6 +14,7 @@ export { InviteTile, InviteCard } from './platform/Invite';
 export { NicknameField, AvatarPicker } from './platform/Profile';
 export { GameCard } from './platform/GameCard';
 export { Scoreboard, Champion } from './platform/Scoreboard';
+export { MessageScreen } from './platform/MessageScreen';
 export { HomeScreen, JoinCodeScreen, ScanScreen, ProfileScreen, LobbyScreen, RemovedScreen, GameVoteScreen, VoteResultScreen, LateJoinScreen, FinalResultsScreen } from './platform/screens';
 export { PromptCard, AnswerCard, AnswerHand, PlayedStrip, RevealProgress, JudgeBadge, WinnerBanner } from './games/badTakes/Cards';
 export { CardBag } from './games/badTakes/CardBag';

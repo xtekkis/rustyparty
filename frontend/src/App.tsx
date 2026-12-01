@@ -10,7 +10,7 @@ import { Scan } from './Scan'
 import { Vote } from './Vote'
 import { VoteResult } from './VoteResult'
 import { savedToken } from './session'
-import { HomeScreen, RemovedScreen, Screen, StatusBanner, Strip, type World } from './ui'
+import { HomeScreen, MessageScreen, RemovedScreen, StatusBanner, type World } from './ui'
 import { useFlash } from './useFlash'
 import { useLasting } from './useLasting'
 import { useVoteBeat } from './useVoteBeat'
@@ -123,14 +123,14 @@ function App() {
         lobby.game === 'bad_takes' ? (
           <BadTakes code={server.room} server={server} />
         ) : (
-          <Screen centerGlance glance={<Strip center>This game isn't in the app yet</Strip>} />
+          <MessageScreen title="This game isn't in the app yet" />
         )
     } else {
       screen = <Lobby code={server.room} server={server} onLeft={home} />
     }
   } else if (server.room) {
     // Asking for the saved seat back, after a reload or reopening the app
-    screen = <Screen centerGlance glance={<Strip center>Getting your seat back</Strip>} />
+    screen = <MessageScreen title="Getting your seat back" busy />
   } else if (showing.screen === 'profile') {
     screen = <Profile code={showing.code} server={server} onBack={home} />
   } else if (showing.screen === 'join') {
