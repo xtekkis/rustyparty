@@ -4,11 +4,11 @@ import { StatusBanner, type World } from './ui'
 
 interface Flash {
   text: string
-  tone: 'info' | 'alert'
+  tone: 'info' | 'success' | 'alert'
 }
 
 // Errors stay a little longer than good news
-const SHOWN_FOR_MS = { info: 2500, alert: 4000 }
+const SHOWN_FOR_MS = { info: 2500, success: 2500, alert: 4000 }
 
 // world: the screens it shows over, so it takes their colours and fonts
 export function useFlash(world: World = 'platform') {

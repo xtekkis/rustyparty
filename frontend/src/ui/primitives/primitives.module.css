@@ -48,7 +48,7 @@
 .textCenter{text-align:center;text-wrap:balance}
 .topBar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:var(--top-bar)}
 .title{margin:0;font:400 28px/1.05 var(--world-display);text-wrap:balance}
-.banner{position:absolute;z-index:10;left:var(--space-gutter);right:var(--space-gutter);top:max(var(--space-gutter),env(safe-area-inset-top,0px));background:var(--panel);color:var(--ink);box-shadow:var(--shadow-hard);padding:var(--space-3);font-weight:700;text-align:center;border-radius:var(--radius-tile)}
+.banner{position:absolute;z-index:10;left:var(--space-gutter);right:var(--space-gutter);top:max(var(--space-gutter),env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:center;gap:10px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow-hard);padding:var(--space-3);font-weight:700;text-align:center;border-radius:var(--radius-tile)}
 /* avatar */
 .avatar{flex:none;display:inline-grid;place-items:center;overflow:hidden;background:var(--avatar-ground);box-shadow:0 0 0 2px var(--avatar-ring);border-radius:var(--radius-tile)}
 .avatar svg{width:100%;height:100%;display:block}
@@ -65,3 +65,10 @@
 @media (prefers-reduced-motion:reduce){
   .button,.actionTile{transition:none}
 }
+/* from kit update 2: a green banner for confirmations, and three hopping tiles for waits */
+.bannerSuccess{background:var(--success);color:var(--on-success)}
+.loader{display:inline-flex;gap:5px;align-items:flex-end;height:20px;flex:none}
+.loader i{width:10px;height:12px;background:currentColor;border-radius:1px;animation:hop 900ms ease-in-out infinite}
+.loader i:nth-child(2){animation-delay:150ms}.loader i:nth-child(3){animation-delay:300ms}
+@keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){.loader i{animation:none}}

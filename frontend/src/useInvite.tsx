@@ -5,7 +5,7 @@ import { copyText } from './clipboard'
 import { joinLink } from './joinLink'
 import { InviteCard, type World } from './ui'
 
-type Show = (text: string, tone?: 'info' | 'alert') => void
+type Show = (text: string, tone?: 'info' | 'success' | 'alert') => void
 
 // world: the screens the invite card shows over. show: the screen's flash messages
 export function useInvite(code: string, world: World, show: Show) {
@@ -16,7 +16,7 @@ export function useInvite(code: string, world: World, show: Show) {
 
   async function copy() {
     if (await copyText(link)) {
-      show('Invite link copied')
+      show('Invite link copied', 'success')
     } else {
       show("Couldn't copy the link", 'alert')
     }

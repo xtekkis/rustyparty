@@ -44,3 +44,8 @@ export interface TopBarProps { children: ReactNode; timer?: ReactNode; }
 export function TopBar({ children, timer }: TopBarProps) {
   return <div className={styles.topBar}>{typeof children === 'string' ? <h1 className={styles.title}>{children}</h1> : children}{timer}</div>;
 }
+
+/** From kit update 2: three tiles that take turns to hop. For waits the person can't speed up. */
+export function TileLoader({ label = 'Loading' }: { label?: string }) {
+  return <span className={styles.loader} role="status" aria-label={label}><i /><i /><i /></span>;
+}

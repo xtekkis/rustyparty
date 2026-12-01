@@ -159,7 +159,7 @@ function App() {
       {reconnecting ? (
         // Takes the banner's place at the top, in the colours of the screen below it
         <div data-theme={world}>
-          <StatusBanner>Reconnecting…</StatusBanner>
+          <StatusBanner busy>Reconnecting…</StatusBanner>
         </div>
       ) : (
         flash.banner

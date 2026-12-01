@@ -3,7 +3,7 @@ export * from './types';
 export { Screen } from './primitives/Screen';
 export { Halftone } from './primitives/Halftone';
 export { Tile, Wordmark, RoomCode } from './primitives/Tile';
-export { Button, ActionTile, Strip, TopBar } from './primitives/Controls';
+export { Button, ActionTile, Strip, TopBar, TileLoader } from './primitives/Controls';
 export { Icon } from './primitives/Icon';
 export { Avatar, AVATAR_KINDS } from './primitives/Avatar';
 export { Countdown } from './primitives/Countdown';
