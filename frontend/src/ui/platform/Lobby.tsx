@@ -88,7 +88,13 @@ export function ReadyRow({ ready, onToggleReady, onCopy, onShare }: ReadyRowProp
 }
 
 /** The white square a QR code needs. Pass the QR as an svg child. */
-export function QrFrame({ children, onClick }: { children: ReactNode; /** Added in rustyparty: makes the frame a button. */ onClick?: () => void }) {
-  if (onClick) return <button type="button" className={`${styles.qr} ${styles.qrButton}`} aria-label="Show the QR code big" onClick={onClick}>{children}</button>;
-  return <div className={styles.qr}>{children}</div>;
+export interface QrFrameProps { children: ReactNode; /** Makes the QR a button that opens the invite card. */ onClick?: () => void; }
+/** The white square a QR code needs. With onClick it shows an enlarge mark and opens the invite card (kit update 2). */
+export function QrFrame({ children, onClick }: QrFrameProps) {
+  if (!onClick) return <div className={styles.qr}>{children}</div>;
+  return (
+    <button type="button" className={`${styles.qr} ${styles.qrButton}`} aria-label="Show the invite card" onClick={onClick}>
+      {children}<span className={styles.qrBadge} aria-hidden="true"><Icon name="expand" /></span>
+    </button>
+  );
 }

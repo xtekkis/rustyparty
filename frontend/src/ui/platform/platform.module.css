@@ -20,7 +20,7 @@
 .scanner i:nth-of-type(3){left:12%;bottom:12%;border-right:0;border-top:0}
 .scanner i:nth-of-type(4){right:12%;bottom:12%;border-left:0;border-top:0}
 /* lobby */
-.qr{width:72px;height:72px;background:#fff;padding:6px;flex:none;box-shadow:var(--shadow-hard);border-radius:var(--radius-tile)}
+.qr{position:relative;width:72px;height:72px;background:#fff;padding:6px;flex:none;box-shadow:var(--shadow-hard);border-radius:var(--radius-tile);border:0}
 .qr svg{display:block;width:100%;height:100%}
 .list{background:var(--panel);box-shadow:var(--shadow-hard);padding:0 10px;overflow-y:auto;flex:0 1 auto;min-height:0;border-radius:var(--radius-tile)}
 .row{display:flex;align-items:center;gap:9px;min-height:48px;padding-block:2px}
@@ -100,9 +100,12 @@
   .inviteQr{width:min(160px,100%)}
 }
 /* added in rustyparty: the lobby's QR frame as a button that opens the invite card */
-.qrButton{border:0;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
-.qrButton:active{transform:translate(3px,3px);box-shadow:var(--shadow-pressed)}
+.qrButton{cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.qrButton:active{transform:translate(4px,4px);box-shadow:var(--shadow-pressed)}
 .qrButton:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* from kit update 2: the enlarge mark in the corner shows the QR can be tapped */
+.qrBadge{position:absolute;right:-7px;bottom:-7px;width:26px;height:26px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--avatar-ring);border-radius:var(--radius-tile)}
+.qrBadge svg{width:16px;height:16px}
 /* added in rustyparty: a plain tag beside a game or deck name, until the design gives it a look */
 .gameTag{display:inline-block;margin-left:var(--space-2);padding:2px 8px;vertical-align:middle;font:700 13px/1.3 var(--world-body);background:var(--accent);color:var(--on-accent);border-radius:var(--radius-tile);white-space:nowrap}
 /* from kit update 2: keys, game cards, avatar picks and the QR lift under the mouse */

@@ -1,4 +1,4 @@
-export type IconName = 'back' | 'copy' | 'share' | 'delete' | 'scan' | 'tick' | 'close';
+export type IconName = 'back' | 'copy' | 'share' | 'delete' | 'scan' | 'tick' | 'close' | 'expand';
 const PATHS: Record<IconName, { box: string; d: string }> = {
   back: { box: '0 0 24 24', d: 'M10 5l-7 7 7 7M3 12h18' },
   copy: { box: '0 0 24 24', d: 'M9 9h11v11H9zM5 15H4V4h11v1' },
@@ -8,6 +8,7 @@ const PATHS: Record<IconName, { box: string; d: string }> = {
   tick: { box: '0 0 20 20', d: 'M4 11l4 4 8-10' },
   // From kit update 2
   close: { box: '0 0 24 24', d: 'M5 5l14 14M19 5L5 19' },
+  expand: { box: '0 0 24 24', d: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7' },
 };
 /** Square-ended line icons. They take the text colour of their parent. */
 export function Icon({ name, className }: { name: IconName; className?: string }) {
