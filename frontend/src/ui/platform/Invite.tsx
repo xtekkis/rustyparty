@@ -1,7 +1,8 @@
-import { useEffect, type ReactNode } from 'react';
-import { ActionTile, Button, TopBar } from '../primitives/Controls';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ActionTile, Button } from '../primitives/Controls';
 import { Screen } from '../primitives/Screen';
-import { RoomCode } from '../primitives/Tile';
+import { Tile } from '../primitives/Tile';
+import { useKeys } from '../primitives/useKeys';
 import type { World } from '../types';
 import styles from './platform.module.css';
 
@@ -11,29 +12,31 @@ export function InviteTile({ onClick }: { onClick: () => void }) {
 }
 
 export interface InviteCardProps {
-  world?: World;
   code: string;
   qr: ReactNode;
-  onCopy: () => void;
-  onShare?: () => void;
+  /** The card takes the world it opens over. */
+  world?: World;
   onClose: () => void;
+  onCopy: () => void;
+  /** Leave out where the phone has no share menu. Copy becomes the main button. */
+  onShare?: () => void;
 }
-/** Added in rustyparty: the room code and a big QR code over the whole screen, so more people can join. */
-export function InviteCard({ world = 'platform', code, qr, onCopy, onShare, onClose }: InviteCardProps) {
-  useEffect(() => {
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', escape);
-    return () => window.removeEventListener('keydown', escape);
-  }, [onClose]);
+/** The full-screen invite: the code big enough to read across a room, the QR to scan, and the ways to send the link. Laid out as in kit update 2. */
+export function InviteCard({ code, qr, world = 'platform', onClose, onCopy, onShare }: InviteCardProps) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.focus(); }, []);
+  useKeys((e) => { if (e.key === 'Escape') onClose(); });
   return (
-    <div className={styles.inviteCard} role="dialog" aria-modal="true" aria-label="Invite players">
+    <div ref={box} tabIndex={-1} className={styles.overlay} role="dialog" aria-modal="true" aria-label="Invite players">
       <Screen world={world}
-        glance={<><TopBar>Invite players</TopBar><div className={styles.inviteCode}><RoomCode code={code} /></div><div className={styles.bigQr}>{qr}</div></>}
-        thumb={<div className={`${styles.readyRow} ${onShare ? '' : styles.noShare}`}>
-          <Button autoFocus onClick={onClose}>Close</Button>
-          <ActionTile icon="copy" label="Copy" aria-label="Copy invite link" onClick={onCopy} />
-          {onShare ? <ActionTile icon="share" label="Share" aria-label="Share invite link" onClick={onShare} /> : null}
-        </div>} />
+        glance={<><h1 className={styles.inviteTitle}>Invite players</h1>
+          <div className={styles.inviteCode} role="img" aria-label={`Room code ${code}`}>{[...code].map((l, i) => <span key={i} aria-hidden="true"><Tile size="big" tilt={i}>{l}</Tile></span>)}</div>
+          </>}
+        thumb={<><div className={styles.inviteQr}>{qr}</div><div className={`${styles.inviteActions} ${onShare ? '' : styles.inviteNoShare}`}>
+          <ActionTile icon="close" label="Close" onClick={onClose} />
+          {onShare ? <ActionTile icon="copy" label="Copy" aria-label="Copy invite link" onClick={onCopy} /> : null}
+          {onShare ? <Button icon="share" onClick={onShare}>Share</Button> : <Button icon="copy" onClick={onCopy}>Copy link</Button>}
+        </div></>} />
     </div>
   );
 }

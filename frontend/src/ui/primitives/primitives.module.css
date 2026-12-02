@@ -19,6 +19,7 @@
 .logo{flex:1;height:76px;font-size:42px}
 .code{width:46px;height:62px}
 .slot{width:64px;height:72px;font-size:40px}
+.big{width:64px;height:84px;font-size:46px}/* from kit update 2 */
 .timer{width:32px;height:44px;font-size:25px}
 [data-theme="bad-takes"] .timer{font-size:21px}
 .wordmark{display:grid;gap:var(--space-2);width:100%}

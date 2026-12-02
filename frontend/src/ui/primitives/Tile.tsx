@@ -7,7 +7,8 @@ export interface TileProps {
   /** Position in the word. It picks the slight crooked angle. Omit for a straight tile. */
   tilt?: number;
   tone?: 'default' | 'accent';
-  size?: 'logo' | 'code' | 'slot' | 'timer';
+  /** big from kit update 2, for the invite card's code. */
+  size?: 'logo' | 'code' | 'slot' | 'timer' | 'big';
 }
 
 /** The letter tile: the shape rustyparty is known by. */

@@ -8,6 +8,7 @@ export { Icon } from './primitives/Icon';
 export { Avatar, AVATAR_KINDS } from './primitives/Avatar';
 export { Countdown } from './primitives/Countdown';
 export { StatusBanner } from './primitives/StatusBanner';
+export { useKeys } from './primitives/useKeys';
 export { CodeSlots, LetterTray, ScannerFrame } from './platform/Join';
 export { PlayerList, PointsStepper, ReadyRow, QrFrame } from './platform/Lobby';
 export { InviteTile, InviteCard } from './platform/Invite';
