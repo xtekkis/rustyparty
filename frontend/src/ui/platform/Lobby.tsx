@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar } from '../primitives/Avatar';
 import { ActionTile, Button } from '../primitives/Controls';
 import { Icon } from '../primitives/Icon';
@@ -96,5 +96,32 @@ export function QrFrame({ children, onClick }: QrFrameProps) {
     <button type="button" className={`${styles.qr} ${styles.qrButton}`} aria-label="Show the invite card" onClick={onClick}>
       {children}<span className={styles.qrBadge} aria-hidden="true"><Icon name="expand" /></span>
     </button>
+  );
+}
+
+export interface LeaveControlProps {
+  /** True while it asks "Leave the room?". The lobby owns it, so the phone's back gesture can ask too. */
+  asking: boolean;
+  onAsk: () => void;
+  onStay: () => void;
+  onLeave: () => void;
+}
+/** From kit update 2: a rare action, kept at the top, away from Ready. The first tap asks, the second leaves. Asking resets after 5 seconds. */
+export function LeaveControl({ asking, onAsk, onStay, onLeave }: LeaveControlProps) {
+  // Changed in rustyparty: driven by the lobby instead of its own state, and the timer is cleared when asking ends
+  const stay = useRef(onStay);
+  useLayoutEffect(() => { stay.current = onStay; });
+  useEffect(() => {
+    if (!asking) return;
+    const timer = window.setTimeout(() => stay.current(), 5000);
+    return () => window.clearTimeout(timer);
+  }, [asking]);
+  if (!asking) return <div className={styles.leaveRow}><ActionTile compact icon="back" label="Leave" onClick={onAsk} /></div>;
+  return (
+    <div className={styles.leaveRow} role="group" aria-label="Leave the room?">
+      <span className={styles.leaveAsk}>Leave the room?</span>
+      <ActionTile compact tone="accent" icon="back" label="Leave" onClick={onLeave} />
+      <ActionTile compact icon="close" label="Stay" onClick={onStay} />
+    </div>
   );
 }

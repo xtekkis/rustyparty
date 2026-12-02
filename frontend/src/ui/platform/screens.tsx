@@ -4,7 +4,7 @@ import { RoomCode, Wordmark } from '../primitives/Tile';
 import { ActionTile, Button, Strip, TopBar } from '../primitives/Controls';
 import { Countdown } from '../primitives/Countdown';
 import { CodeSlots, LetterTray, ScannerFrame } from './Join';
-import { PlayerList, PointsStepper, QrFrame, ReadyRow } from './Lobby';
+import { LeaveControl, PlayerList, PointsStepper, QrFrame, ReadyRow } from './Lobby';
 import { AvatarPicker, NicknameField } from './Profile';
 import { GameCard } from './GameCard';
 import { Champion, Scoreboard } from './Scoreboard';
@@ -100,13 +100,9 @@ export interface LobbyScreenProps {
 }
 export function LobbyScreen({ code, qr, players, meId, ready, pointsToWin, onPointsToWin, onKick, onBan, onToggleReady, onCopy, onShare, onShowQr, confirmingLeave, onLeave, onLeaveConfirmed, onLeaveCancelled }: LobbyScreenProps) {
   const isHost = pointsToWin !== undefined;
-  // Added in rustyparty: leaving is rare and hard to undo, so it sits on its own, away from Ready
+  // Leaving is rare and hard to undo, so it sits on its own, away from Ready
   const leaveRow = onLeave ? (
-    <div className={styles.leaveRow}>
-      {confirmingLeave
-        ? <><ActionTile icon="back" label="Leave" aria-label="Yes, leave the room" className={styles.leaveTile} onClick={onLeaveConfirmed} /><ActionTile icon="tick" label="Stay" aria-label="Stay in the room" className={styles.leaveTile} onClick={onLeaveCancelled} /></>
-        : <ActionTile icon="back" label="Leave" aria-label="Leave the room" className={styles.leaveTile} onClick={onLeave} />}
-    </div>
+    <LeaveControl asking={!!confirmingLeave} onAsk={onLeave} onStay={onLeaveCancelled ?? (() => {})} onLeave={onLeaveConfirmed ?? (() => {})} />
   ) : null;
   return (
     <Screen

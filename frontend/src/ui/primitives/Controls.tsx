@@ -20,12 +20,19 @@ export function Button({ variant = 'primary', sublabel, icon, children, classNam
   );
 }
 
-export interface ActionTileProps extends ButtonHTMLAttributes<HTMLButtonElement> { icon: IconName; label: string; }
+export interface ActionTileProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  icon: IconName;
+  label: string;
+  /** From kit update 2: icon and word side by side, for rare actions like Leave. */
+  compact?: boolean;
+  /** From kit update 2. */
+  tone?: 'default' | 'accent';
+}
 
 /** A small labelled action that sits beside a Button. */
-export function ActionTile({ icon, label, className, ...rest }: ActionTileProps) {
+export function ActionTile({ icon, label, compact, tone = 'default', className, ...rest }: ActionTileProps) {
   return (
-    <button type="button" {...rest} className={`${styles.actionTile} ${className ?? ''}`}>
+    <button type="button" {...rest} className={`${styles.actionTile} ${compact ? styles.compact : ''} ${tone === 'accent' ? styles.actionAccent : ''} ${className ?? ''}`}>
       <Icon name={icon} /><span>{label}</span>
     </button>
   );
