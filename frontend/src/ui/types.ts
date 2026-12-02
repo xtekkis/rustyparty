@@ -11,6 +11,8 @@ export interface PlayerView {
   /** false shows the player faded with the reconnect countdown. */
   connected?: boolean;
   reconnectSeconds?: number;
+  /** From kit update 2: games won since the room opened. Shown in the lobby when above 0. */
+  wins?: number;
 }
 export interface ScoreRow { player: PlayerView; score: number; gained?: boolean; }
 export interface GameOption {

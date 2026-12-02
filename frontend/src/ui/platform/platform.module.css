@@ -27,7 +27,8 @@
 .row + .row{border-top:2px solid var(--divider)}
 .name{font-weight:700;min-width:0;flex:1;overflow-wrap:anywhere}
 .fadedName{opacity:.6}
-.nameNote{display:block;font-weight:500;font-size:14px;color:var(--muted)}
+.nameNote,.wins{display:block;font-weight:500;font-size:14px;color:var(--muted)}
+.wins{color:var(--accent-text);font-weight:700}/* from kit update 2 */
 .host{font-size:14px;color:var(--accent-text);margin-left:7px}
 .tick{color:var(--success-text);display:inline-flex;vertical-align:-3px;margin-left:4px}
 .tick svg{width:18px;height:18px}

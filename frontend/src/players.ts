@@ -14,6 +14,7 @@ export function toPlayerView(player: LobbyPlayer, host: number | null, secondsGo
     connected: player.connected,
     reconnectSeconds:
       player.reconnect_in === null ? undefined : Math.max(0, player.reconnect_in - secondsGone),
+    wins: player.wins,
   }
 }
 

@@ -21,6 +21,8 @@ export function PlayerList({ players, moderatorId, onKick, onBan }: PlayerListPr
     <div className={styles.list} tabIndex={0} aria-label="Players">
       {players.map((p) => {
         const offline = p.connected === false;
+        // From kit update 2: games won since the room opened
+        const wins = p.wins ?? 0;
         const canModerate = moderatorId !== undefined && p.id !== moderatorId;
         return (
           <div key={p.id} className={styles.row}>
@@ -29,6 +31,7 @@ export function PlayerList({ players, moderatorId, onKick, onBan }: PlayerListPr
               <span className={offline ? styles.fadedName : ''}>{p.nickname}</span>
               {p.isHost ? <span className={styles.host}>Host</span> : null}
               {p.ready ? <span className={styles.tick} role="img" aria-label="Ready"><Icon name="tick" /></span> : null}
+              {wins > 0 && !offline && confirming !== p.id ? <small className={styles.wins}>{wins === 1 ? '1 win' : ` wins`}</small> : null}
               {offline ? <small className={styles.nameNote}>Reconnecting{p.reconnectSeconds != null ? `, ${p.reconnectSeconds}s` : ''}</small> : null}
               {confirming === p.id ? <small className={styles.nameNote}>Can't rejoin</small> : null}
             </div>
