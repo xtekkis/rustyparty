@@ -3,7 +3,8 @@ import { Screen } from '../primitives/Screen';
 import { RoomCode, Wordmark } from '../primitives/Tile';
 import { ActionTile, Button, Strip, TopBar } from '../primitives/Controls';
 import { Countdown } from '../primitives/Countdown';
-import { CodeSlots, LetterTray, ScannerFrame } from './Join';
+import { useKeys } from '../primitives/useKeys';
+import { CODE_LETTERS, CodeSlots, LetterTray, ScannerFrame } from './Join';
 import { LeaveControl, PlayerList, PointsStepper, QrFrame, ReadyRow } from './Lobby';
 import { AvatarPicker, NicknameField } from './Profile';
 import { GameCard } from './GameCard';
@@ -31,7 +32,15 @@ export interface JoinCodeScreenProps {
   onScan: () => void;
   onBack: () => void;
 }
+/** Tap letters on the tray, or type them on a computer's keyboard (kit update 2). Pasting is handled by the app. */
 export function JoinCodeScreen({ code, error, checking, onLetter, onDelete, onScan, onBack }: JoinCodeScreenProps) {
+  useKeys((e) => {
+    if (checking) return;
+    if (e.key === 'Backspace') { e.preventDefault(); onDelete(); return; }
+    if (e.key === 'Escape') { onBack(); return; }
+    const letter = e.key.toUpperCase();
+    if (letter.length === 1 && CODE_LETTERS.includes(letter)) onLetter(letter);
+  });
   return (
     <Screen
       glance={<><h1 className={styles.joinTitle}>Enter the room code</h1>{/* wrong added in rustyparty */}<CodeSlots code={code} wrong={!!error} />

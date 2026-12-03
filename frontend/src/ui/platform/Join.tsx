@@ -6,6 +6,8 @@ import styles from './platform.module.css';
 // Changed in rustyparty: phone keyboard order, and room codes never use I or O
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 const UNUSED = 'IO';
+/** From kit update 2: the letters room codes use, with no I or O. */
+export const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 export interface CodeSlotsProps {
   code: string;
