@@ -133,24 +133,26 @@ export interface GameVoteScreenProps {
   games: GameOption[]; myVote?: string; seconds: number; votedCount: number; playerCount: number; onVote: (gameId: string) => void;
   /** Added in rustyparty: "Pick a deck" for the deck vote. */
   title?: string;
+  /** From kit update 2: deck draws each option as a stack of cards. */
+  variant?: 'game' | 'deck';
 }
-export function GameVoteScreen({ games, myVote, seconds, votedCount, playerCount, onVote, title = 'Pick a game' }: GameVoteScreenProps) {
+export function GameVoteScreen({ games, myVote, seconds, votedCount, playerCount, onVote, title = 'Pick a game', variant = 'game' }: GameVoteScreenProps) {
   // Games people can pick sit closest to the thumb.
   const ordered = [...games].sort((a, b) => Number(!!b.unavailableReason) - Number(!!a.unavailableReason));
   return (
     <Screen
       glance={<><TopBar timer={<Countdown seconds={seconds} />}>{title}</TopBar><Strip>{votedCount} of {playerCount} voted</Strip></>}
-      thumb={<div className={styles.games}>{ordered.map((g) => <GameCard key={g.id} game={g} selected={g.id === myVote} onSelect={() => onVote(g.id)} />)}</div>} />
+      thumb={<div className={styles.games}>{ordered.map((g) => <GameCard key={g.id} game={g} variant={variant} selected={g.id === myVote} onSelect={() => onVote(g.id)} />)}</div>} />
   );
 }
 
-export interface VoteResultScreenProps { game?: GameOption; tie?: boolean; }
+export interface VoteResultScreenProps { game?: GameOption; tie?: boolean; /** From kit update 2. */ variant?: 'game' | 'deck'; }
 /** Which game won. With no game, nobody voted and the group returns to the lobby. */
-export function VoteResultScreen({ game, tie }: VoteResultScreenProps) {
+export function VoteResultScreen({ game, tie, variant = 'game' }: VoteResultScreenProps) {
   if (!game) return <Screen centerGlance glance={<Strip center><span className={styles.bigLine}>Nobody voted. Back to the lobby.</span></Strip>} />;
   return (
     <Screen centerGlance
-      glance={<><h1 className={styles.resultTitle}>{tie ? 'Tie! Picked at random.' : 'The room picked'}</h1><GameCard game={{ ...game, voters: game.voters }} selected /></>} />
+      glance={<><h1 className={styles.resultTitle}>{tie ? 'Tie! Picked at random.' : 'The room picked'}</h1><GameCard game={game} variant={variant} selected /></>} />
   );
 }
 

@@ -15,5 +15,5 @@ export function VoteResult({ server }: VoteResultProps) {
       ? gameOptions(voteEnd.vote, lobby).find((option) => option.id === (result.deck ?? result.game))
       : undefined
   // No game shows "Nobody voted. Back to the lobby."
-  return <VoteResultScreen game={winner} tie={result?.tie_break} />
+  return <VoteResultScreen game={winner} tie={result?.tie_break} variant={result?.deck ? 'deck' : 'game'} />
 }

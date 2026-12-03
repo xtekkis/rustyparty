@@ -23,6 +23,7 @@ export function Vote({ server }: VoteProps) {
   return (
     <GameVoteScreen
       title={pickingDeck ? 'Pick a deck' : 'Pick a game'}
+      variant={pickingDeck ? 'deck' : 'game'}
       games={gameOptions(vote, lobby)}
       myVote={myVote}
       seconds={seconds}
