@@ -81,3 +81,15 @@
 .loader i:nth-child(2){animation-delay:150ms}.loader i:nth-child(3){animation-delay:300ms}
 @keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
 @media (prefers-reduced-motion:reduce){.loader i{animation:none}}
+/* from kit update 2, desktop: a window at least 900 by 560 lays every screen out as two columns at the centre, reading left and acting right */
+@container (min-width:900px) and (min-height:560px){
+  .layout{display:grid;grid-template-columns:min(440px,36cqw) min(600px,50cqw);justify-content:center;align-content:center;align-items:center;column-gap:min(64px,4cqw);padding:48px min(56px,3cqw)}
+  .glance{gap:var(--space-4);max-height:calc(100cqh - 96px)}
+  .thumb{flex:none;justify-content:flex-start;gap:var(--space-4);max-height:calc(100cqh - 96px)}
+  .glance.center{justify-content:center}
+  .center + .thumb{max-width:420px;align-self:center}
+  .logo{height:96px;font-size:54px}
+  .code{width:56px;height:76px;font-size:40px}
+  .banner{left:50%;right:auto;translate:-50% 0;min-width:420px;max-width:640px;top:24px}
+  .title{font-size:34px}
+}

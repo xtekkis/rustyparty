@@ -16,3 +16,12 @@
 .messageLoader{color:var(--accent);font-size:0}
 .messageTitle{margin:0;font:400 26px/1.15 var(--world-display);text-wrap:balance}
 .messageBody{margin:0;max-width:30ch;text-wrap:balance}
+/* from kit update 2, desktop sizes */
+@container (min-width:900px) and (min-height:560px){
+  .joinTitle{font-size:34px}
+  .backRow{grid-template-columns:72px 1fr}
+  .games{gap:var(--space-4);overflow-y:auto;padding:8px 13px 6px 0}
+  .bigLine{font-size:30px}
+  .messageTitle{font-size:32px}
+  .small{zoom:.8}
+}

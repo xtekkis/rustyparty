@@ -44,3 +44,11 @@
   .tappable:hover:not(.answerOn):not(:active){transform:translate(-2px,-2px);box-shadow:var(--shadow-lift)}
 }
 @media (prefers-reduced-motion:reduce){.tappable{transition:none}}
+/* from kit update 2, desktop sizes. The four-to-a-row hand comes in step 224 */
+@container (min-width:900px) and (min-height:560px){
+  .prompt{font-size:28px;padding:22px}
+  .promptBig{font-size:34px;padding:26px}
+  .choose{gap:12px}
+  .choose .answer{min-height:58px}
+  .bag{scale:1.15}
+}
