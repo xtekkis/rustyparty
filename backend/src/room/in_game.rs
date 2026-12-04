@@ -12,6 +12,12 @@ use crate::protocol::ServerMessage;
 // How long the final scores stay on screen
 pub(super) const RESULTS_DURATION: Duration = Duration::from_secs(10);
 
+// The words players can react with
+pub const REACTIONS: &[&str] = &["ha", "oof", "yes", "ew", "wow"];
+
+// A player's reactions are at least this far apart
+pub(super) const REACTION_GAP: Duration = Duration::from_secs(1);
+
 impl Room {
     // Start a fresh game with everyone who has a seat, dealt from the deck that won if it has decks
     pub(super) fn start_game(
@@ -67,6 +73,38 @@ impl Room {
             // A refused action has no effects, whatever the game wrote into ctx is dropped
             Err(error) => self.send_error(player_id, error.code, error.message),
         }
+    }
+
+    // A reaction goes to everyone, if it's a known word, the game takes one from this player now,
+    // and it isn't too soon after their last. Too soon is dropped quietly
+    pub(super) fn react(&mut self, player_id: u32, reaction: &str) {
+        let Some(&reaction) = REACTIONS.iter().find(|&&known| known == reaction) else {
+            self.send_error(player_id, "unknown_reaction", "That reaction doesn't exist");
+            return;
+        };
+        let RoomState::InGame { game, .. } = &self.state else {
+            self.send_error(player_id, "not_in_game", "No game is running");
+            return;
+        };
+        if !game.accepts_reaction(player_id) {
+            self.send_error(player_id, "cant_react_now", "You can't react right now");
+            return;
+        }
+        let now = Instant::now();
+        let Some(player) = self.player_mut(player_id) else {
+            return;
+        };
+        if player
+            .last_reaction
+            .is_some_and(|last| now.duration_since(last) < REACTION_GAP)
+        {
+            return;
+        }
+        player.last_reaction = Some(now);
+        self.broadcast(&ServerMessage::Reaction {
+            player: player_id,
+            reaction,
+        });
     }
 
     // The game decides when they start playing, usually at its next round

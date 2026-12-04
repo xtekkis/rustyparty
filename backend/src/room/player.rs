@@ -20,6 +20,8 @@ pub struct Player {
     pub sender: UnboundedSender<ServerMessage>,
     // Games won since they joined this room. Gone when they leave or the room closes
     pub wins: u32,
+    // When they last reacted, so a fast tapper can't flood the room
+    pub last_reaction: Option<Instant>,
 }
 
 // Avatar ids. The frontend draws each one

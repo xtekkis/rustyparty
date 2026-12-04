@@ -196,6 +196,10 @@ async fn handle_text(
                 ClientMessage::Ready { ready } => RoomCommand::Ready { player_id, ready },
                 ClientMessage::Vote { game } => RoomCommand::Vote { player_id, game },
                 ClientMessage::VoteDeck { deck } => RoomCommand::VoteDeck { player_id, deck },
+                ClientMessage::React { reaction } => RoomCommand::React {
+                    player_id,
+                    reaction,
+                },
                 ClientMessage::GameAction { action } => {
                     RoomCommand::GameAction { player_id, action }
                 }

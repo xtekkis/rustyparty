@@ -49,6 +49,10 @@ pub enum RoomCommand {
         player_id: u32,
         deck: String,
     },
+    React {
+        player_id: u32,
+        reaction: String,
+    },
     GameAction {
         player_id: u32,
         action: Value,
@@ -174,6 +178,10 @@ impl Room {
             RoomCommand::Ready { player_id, ready } => self.set_ready(player_id, ready),
             RoomCommand::Vote { player_id, game } => self.vote(player_id, &game),
             RoomCommand::VoteDeck { player_id, deck } => self.vote_deck(player_id, &deck),
+            RoomCommand::React {
+                player_id,
+                reaction,
+            } => self.react(player_id, &reaction),
             RoomCommand::GameAction { player_id, action } => {
                 self.game_action(player_id, action, me)
             }

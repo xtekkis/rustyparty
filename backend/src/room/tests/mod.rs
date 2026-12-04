@@ -1,6 +1,6 @@
 // Room tests, one file per part of a room's life. The helpers they share are here
 use super::actor::*;
-use super::in_game::RESULTS_DURATION;
+use super::in_game::{REACTION_GAP, RESULTS_DURATION};
 use super::vote::VOTE_DURATION;
 use super::*;
 use crate::games::bad_takes::{
@@ -34,6 +34,7 @@ mod deck_vote;
 mod games;
 mod joining;
 mod lobby;
+mod reactions;
 mod reconnecting;
 mod voting;
 

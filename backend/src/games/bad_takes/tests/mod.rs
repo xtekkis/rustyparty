@@ -12,6 +12,7 @@ mod judging;
 mod late_joiners;
 mod leaving;
 mod privacy;
+mod reactions;
 mod reading;
 mod rounds;
 mod setup;

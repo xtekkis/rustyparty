@@ -25,6 +25,10 @@ pub enum ClientMessage {
     VoteDeck {
         deck: String,
     },
+    // One of the reaction words, while the game takes them
+    React {
+        reaction: String,
+    },
     RoomSettings {
         points_to_win: u8,
     },
@@ -124,6 +128,11 @@ pub enum ServerMessage {
     // Something a game sent, like a round result
     GameEvent {
         event: serde_json::Value,
+    },
+    // Someone reacted, sent to everyone in the room
+    Reaction {
+        player: u32,
+        reaction: &'static str,
     },
     // The game is over, the phone shows the final scores from the last game view
     Results {

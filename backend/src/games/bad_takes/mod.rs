@@ -371,6 +371,13 @@ impl Game for BadTakes {
         self.phase == Phase::GameOver
     }
 
+    // While the answers are read out and judged, everyone seated but the judge can react
+    fn accepts_reaction(&self, player: PlayerId) -> bool {
+        matches!(self.phase, Phase::Reading | Phase::Judging)
+            && self.players.contains(&player)
+            && self.judge != Some(player)
+    }
+
     // During play `winner` is the round's winner, so it only counts once the game is over
     fn winners(&self) -> Vec<PlayerId> {
         if self.is_finished() {

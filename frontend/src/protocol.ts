@@ -8,6 +8,8 @@ export type ClientMessage =
   | { type: 'ready'; ready: boolean }
   | { type: 'vote'; game: string }
   | { type: 'vote_deck'; deck: string }
+  // One of the five reaction words, while the game takes them
+  | { type: 'react'; reaction: 'ha' | 'oof' | 'yes' | 'ew' | 'wow' }
   | { type: 'room_settings'; points_to_win: number }
   | { type: 'game_action'; action: unknown }
   | { type: 'kick'; player_id: number }
@@ -70,6 +72,8 @@ export type ServerMessage =
   // ends_in: seconds left on the game's latest timer
   | { type: 'game_view'; view: unknown; ends_in: number | null }
   | { type: 'game_event'; event: unknown }
+  // Someone reacted. Drawn from step 230
+  | { type: 'reaction'; player: number; reaction: 'ha' | 'oof' | 'yes' | 'ew' | 'wow' }
   | { type: 'results'; ends_in: number }
   | { type: 'error'; code: string; message: string }
   | { type: 'replaced' }

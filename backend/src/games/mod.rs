@@ -94,6 +94,11 @@ pub trait Game: Send {
     fn winners(&self) -> Vec<PlayerId> {
         Vec::new()
     }
+
+    // Whether this player may send a reaction right now. Games without reactions say no
+    fn accepts_reaction(&self, _player: PlayerId) -> bool {
+        false
+    }
 }
 
 // Facts about a game that don't change. The vote screen is built from these

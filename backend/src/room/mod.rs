@@ -162,6 +162,7 @@ impl Room {
             token: generate_token(),
             sender,
             wins: 0,
+            last_reaction: None,
         });
         self.players.last().expect("player was just added")
     }
