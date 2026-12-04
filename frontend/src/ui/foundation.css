@@ -3,3 +3,10 @@
 [data-theme="bad-takes"]{--world-display:var(--font-takes-display);--world-body:var(--font-takes-body)}
 [data-theme]{font-family:var(--world-body)}
 [data-theme],[data-theme] *,[data-theme] *::before,[data-theme] *::after{box-sizing:border-box}
+/* From kit update 2: shown only on a computer with a mouse, in a window at least 900 by 560, like the number keys' badges */
+[data-desk-only]{display:none!important}
+@container (min-width:900px) and (min-height:560px){
+  @media (hover:hover) and (pointer:fine){
+    [data-desk-only]{display:revert!important}
+  }
+}

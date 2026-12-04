@@ -115,6 +115,9 @@
 .deck::before{translate:8px -8px;box-shadow:2px 2px 0 var(--avatar-ring)}
 .deck::after{translate:4px -4px;background:var(--panel)}
 .tag{display:inline-block;background:var(--tile);color:var(--tile-ink);font:700 13px/1 var(--font-body);padding:5px 8px;border-radius:var(--radius-tile);rotate:-1.5deg}
+/* from kit update 2: the number key that votes for this card, on a computer */
+.kbd{margin-left:auto;font:700 13px/1 var(--font-body);min-width:24px;padding:5px 6px;text-align:center;background:var(--panel);color:var(--ink);border-radius:var(--radius-tile)}
+.gamePlain .kbd{background:var(--tile-ink);color:var(--tile)}
 /* from kit update 2: keys, game cards, avatar picks and the QR lift under the mouse */
 @media (hover:hover) and (pointer:fine){
   .key:hover:not(:active):not(:disabled),.game:not(:disabled):hover:not(:active),.pick:hover,.qrButton:hover:not(:active){transform:translate(-2px,-2px);box-shadow:var(--shadow-lift)}

@@ -139,10 +139,13 @@ export interface GameVoteScreenProps {
 export function GameVoteScreen({ games, myVote, seconds, votedCount, playerCount, onVote, title = 'Pick a game', variant = 'game' }: GameVoteScreenProps) {
   // Games people can pick sit closest to the thumb.
   const ordered = [...games].sort((a, b) => Number(!!b.unavailableReason) - Number(!!a.unavailableReason));
+  // From kit update 2: number keys vote, in the order the cards show, skipping games that don't fit
+  const open = ordered.filter((g) => !g.unavailableReason);
+  useKeys((e) => { const n = Number(e.key); if (n >= 1 && n <= open.length) onVote(open[n - 1].id); });
   return (
     <Screen
       glance={<><TopBar timer={<Countdown seconds={seconds} />}>{title}</TopBar><Strip>{votedCount} of {playerCount} voted</Strip></>}
-      thumb={<div className={styles.games}>{ordered.map((g) => <GameCard key={g.id} game={g} variant={variant} selected={g.id === myVote} onSelect={() => onVote(g.id)} />)}</div>} />
+      thumb={<div className={styles.games}>{ordered.map((g) => <GameCard key={g.id} game={g} variant={variant} selected={g.id === myVote} shortcut={g.unavailableReason ? undefined : open.indexOf(g) + 1} onSelect={() => onVote(g.id)} />)}</div>} />
   );
 }
 
