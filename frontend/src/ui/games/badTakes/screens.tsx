@@ -4,6 +4,7 @@ import { Button, Strip, TopBar } from '../../primitives/Controls';
 import { Countdown } from '../../primitives/Countdown';
 import { Scoreboard } from '../../platform/Scoreboard';
 import { InviteTile } from '../../platform/Invite';
+import { useKeys } from '../../primitives/useKeys';
 import { AnswerCard, AnswerHand, JudgeBadge, PlayedStrip, PromptCard, RevealProgress, WinnerBanner, type HandCard } from './Cards';
 import { CardBag, type CardBagHandle } from './CardBag';
 import type { PlayerView, ScoreRow } from '../../types';
@@ -35,6 +36,12 @@ export function BadTakesPlayScreen({ judge, seconds, prompt, blanks, hand, picke
   const answers = picked.map((id) => hand.find((c) => c.id === id)?.text);
   const ready = picked.length === blanks;
   const playLabel = blanks === 2 ? (ready ? 'Play these cards' : 'Tap two cards') : (ready ? 'Play this card' : 'Tap a card');
+  // From kit update 2: number keys pick, Enter plays. Changed in rustyparty: Enter doesn't also click a focused card, and can't play twice
+  useKeys((e) => {
+    const n = Number(e.key);
+    if (n >= 1 && n <= hand.length) onPick(hand[n - 1].id);
+    if (e.key === 'Enter') { e.preventDefault(); if (ready && !sent) onPlay?.(); }
+  });
   return (
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)} timer={<Countdown seconds={seconds} />}><JudgeBadge judge={judge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={blanks === 2} /></>}
@@ -59,6 +66,8 @@ export interface BadTakesWaitScreenProps {
 }
 /** While people play. Pass a ref and call dropIn each time someone plays. */
 export const BadTakesWaitScreen = forwardRef<CardBagHandle, BadTakesWaitScreenProps>(function BadTakesWaitScreen({ judge, isJudge, seconds, prompt, others, mine, allIn, onPull, onInvite }, ref) {
+  // From kit update 2: the judge pulls the first card with Space or Enter
+  useKeys((e) => { if ((e.key === 'Enter' || e.key === ' ') && isJudge && allIn) { e.preventDefault(); onPull?.(); } });
   return (
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)} timer={allIn ? undefined : <Countdown seconds={seconds} />}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} /></>}
@@ -83,6 +92,8 @@ export interface BadTakesRevealScreenProps {
 /** Cards come out one at a time. Pass a ref and call pullOut with the card's text. */
 export const BadTakesRevealScreen = forwardRef<CardBagHandle, BadTakesRevealScreenProps>(function BadTakesRevealScreen({ judge, isJudge, prompt, answers, shown, total, numbered, onNext, onInvite }, ref) {
   const last = shown >= total;
+  // From kit update 2: the judge pulls the next card with Space or Enter
+  useKeys((e) => { if ((e.key === 'Enter' || e.key === ' ') && isJudge) { e.preventDefault(); onNext?.(); } });
   return (
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={numbered} /></>}
@@ -108,10 +119,17 @@ export interface BadTakesJudgingScreenProps {
 /** All cards, no names. The judge taps one, then gives it the point. */
 export function BadTakesJudgingScreen({ judge, isJudge, seconds, prompt, answers, selectedId, onSelect, onConfirm, onInvite }: BadTakesJudgingScreenProps) {
   const chosen = isJudge ? answers.find((a) => a.id === selectedId) : undefined;
+  // From kit update 2: number keys choose, Enter gives the point. Changed in rustyparty: Enter doesn't also click a focused card
+  useKeys((e) => {
+    if (!isJudge) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= answers.length) onSelect?.(answers[n - 1].id);
+    if (e.key === 'Enter') { e.preventDefault(); if (selectedId) onConfirm?.(); }
+  });
   return (
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)} timer={<Countdown seconds={seconds} />}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={chosen?.texts} /></>}
-      thumb={<><div className={styles.choose}>{answers.map((a) => <AnswerCard key={a.id} text={a.texts.join(' / ')} selected={isJudge && a.id === selectedId} onSelect={isJudge ? () => onSelect?.(a.id) : undefined} />)}</div>
+      thumb={<><div className={styles.choose}>{answers.map((a, i) => <AnswerCard key={a.id} text={a.texts.join(' / ')} selected={isJudge && a.id === selectedId} shortcut={isJudge && i < 9 ? i + 1 : undefined} onSelect={isJudge ? () => onSelect?.(a.id) : undefined} />)}</div>
         {isJudge ? <Button disabled={!selectedId} onClick={onConfirm}>{selectedId ? 'Give it the point' : 'Tap the best card'}</Button> : <Strip center>{judge.nickname} is choosing</Strip>}</>} />
   );
 }

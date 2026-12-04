@@ -47,14 +47,18 @@ export interface AnswerCardProps {
   /** Leave out for a card people can only read. */
   onSelect?: () => void;
   wide?: boolean;
+  /** From kit update 2: shown on a computer, where number keys pick. */
+  shortcut?: number;
 }
 /** An answer card. */
-export function AnswerCard({ text, selected, order, onSelect, wide }: AnswerCardProps) {
+export function AnswerCard({ text, selected, order, onSelect, wide, shortcut }: AnswerCardProps) {
   const cls = `${styles.answer} ${selected ? styles.answerOn : ''} ${wide ? styles.answerWide : ''}`;
   if (!onSelect) return <div className={cls}>{text}</div>;
   return (
     <button type="button" className={`${cls} ${styles.tappable}`} aria-pressed={selected} onClick={onSelect}>
-      {text}{order ? <span className={styles.order} aria-label={`Blank ${order}`}>{order}</span> : null}
+      <span className={styles.answerText}>{text}</span>
+      {shortcut ? <kbd className={styles.kbd} data-desk-only aria-hidden="true">{shortcut}</kbd> : null}
+      {order ? <span className={styles.order} aria-label={`Blank ${order}`}>{order}</span> : null}
     </button>
   );
 }
@@ -67,7 +71,7 @@ export function AnswerHand({ cards, picked, numbered, onPick }: AnswerHandProps)
     <div className={styles.hand}>
       {cards.map((c, i) => {
         const at = picked.indexOf(c.id);
-        return <AnswerCard key={c.id} text={c.text} selected={at >= 0} order={numbered && at >= 0 ? at + 1 : undefined} wide={cards.length % 2 === 1 && i === cards.length - 1} onSelect={() => onPick(c.id)} />;
+        return <AnswerCard key={c.id} text={c.text} selected={at >= 0} order={numbered && at >= 0 ? at + 1 : undefined} wide={cards.length % 2 === 1 && i === cards.length - 1} shortcut={i < 9 ? i + 1 : undefined} onSelect={() => onPick(c.id)} />;
       })}
     </div>
   );
