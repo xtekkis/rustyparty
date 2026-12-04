@@ -35,7 +35,8 @@ export interface BadTakesPlayScreenProps {
 export function BadTakesPlayScreen({ judge, seconds, prompt, blanks, hand, picked, others, onPick, onPlay, sent, onInvite }: BadTakesPlayScreenProps) {
   const answers = picked.map((id) => hand.find((c) => c.id === id)?.text);
   const ready = picked.length === blanks;
-  const playLabel = blanks === 2 ? (ready ? 'Play these cards' : 'Tap two cards') : (ready ? 'Play this card' : 'Tap a card');
+  // From kit update 2: after one of two picks, it asks for one more
+  const playLabel = blanks === 2 ? (ready ? 'Play these cards' : picked.length ? 'Tap one more card' : 'Tap two cards') : (ready ? 'Play this card' : 'Tap a card');
   // From kit update 2: number keys pick, Enter plays. Changed in rustyparty: Enter doesn't also click a focused card, and can't play twice
   useKeys((e) => {
     const n = Number(e.key);
