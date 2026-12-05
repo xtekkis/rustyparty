@@ -31,7 +31,7 @@ export function PlayerList({ players, moderatorId, onKick, onBan }: PlayerListPr
               <span className={offline ? styles.fadedName : ''}>{p.nickname}</span>
               {p.isHost ? <span className={styles.host}>Host</span> : null}
               {p.ready ? <span className={styles.tick} role="img" aria-label="Ready"><Icon name="tick" /></span> : null}
-              {wins > 0 && !offline && confirming !== p.id ? <small className={styles.wins}>{wins === 1 ? '1 win' : ` wins`}</small> : null}
+              {wins > 0 && !offline && confirming !== p.id ? <small className={styles.wins}>{wins === 1 ? '1 win' : `${wins} wins`}</small> : null}
               {offline ? <small className={styles.nameNote}>Reconnecting{p.reconnectSeconds != null ? `, ${p.reconnectSeconds}s` : ''}</small> : null}
               {confirming === p.id ? <small className={styles.nameNote}>Can't rejoin</small> : null}
             </div>

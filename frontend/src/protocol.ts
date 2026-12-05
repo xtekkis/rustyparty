@@ -25,7 +25,7 @@ export interface LobbyPlayer {
   connected: boolean
   // Seconds a disconnected player has left to come back
   reconnect_in: number | null
-  // Games won since they joined the room. Shown once the lobby's win badge is designed
+  // Games won since they joined the room, shown under their name in the lobby
   wins: number
 }
 
