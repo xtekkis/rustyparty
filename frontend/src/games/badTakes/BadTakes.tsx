@@ -1,9 +1,10 @@
 // Bad Takes on a phone: picks the screen from what the game's view says
 import { scoreRows, toPlayerView } from '../../players'
-import { FinalResultsScreen, LateJoinScreen, MessageScreen } from '../../ui'
+import { FinalResultsScreen, LateJoinScreen, MessageScreen, type Reaction, type ReactionKind } from '../../ui'
 import { useCountdown } from '../../useCountdown'
 import { useFlash } from '../../useFlash'
 import { useInvite } from '../../useInvite'
+import { useReactions } from '../../useReactions'
 import { useNewEvents } from '../../useNewEvents'
 import type { Server } from '../../useServer'
 import { Judging } from './Judging'
@@ -25,6 +26,7 @@ export function BadTakes({ code, server }: BadTakesProps) {
   const flash = useFlash('bad-takes')
   // The game goes on under the invite card, so nobody loses the cards they picked
   const invite = useInvite(code, 'bad-takes', flash.show)
+  const reactions = useReactions(server)
 
   // Round messages, shown briefly over the next round
   useNewEvents(events, (event) => {
@@ -35,7 +37,7 @@ export function BadTakes({ code, server }: BadTakesProps) {
 
   return (
     <>
-      {screenFor(server, seconds, secondsToLobby, invite.open)}
+      {screenFor(server, seconds, secondsToLobby, invite.open, reactions)}
       {invite.card}
       {flash.banner}
     </>
@@ -43,7 +45,7 @@ export function BadTakes({ code, server }: BadTakesProps) {
 }
 
 // The screen for this phone, from what the game's view says
-function screenFor(server: Server, seconds: number, secondsToLobby: number, onInvite: () => void) {
+function screenFor(server: Server, seconds: number, secondsToLobby: number, onInvite: () => void, reactions: Reaction[]) {
   const { welcome, lobby, game, events } = server.state
   if (!welcome || !lobby) return null
   if (!game) {
@@ -76,6 +78,7 @@ function screenFor(server: Server, seconds: number, secondsToLobby: number, onIn
   }
 
   const send = (action: BadTakesAction) => server.send({ type: 'game_action', action })
+  const react = (kind: ReactionKind) => server.send({ type: 'react', reaction: kind })
   const judgePlayer = lobby.players.find((player) => player.id === view.judge)
   const judge = judgePlayer ? toPlayerView(judgePlayer, lobby.host) : undefined
   // Seated players are the ones with a score, and the judge doesn't play
@@ -122,6 +125,8 @@ function screenFor(server: Server, seconds: number, secondsToLobby: number, onIn
         isJudge={me === view.judge}
         events={events}
         onAction={send}
+        reactions={reactions}
+        onReact={react}
         onInvite={onInvite}
       />
     )
@@ -137,6 +142,8 @@ function screenFor(server: Server, seconds: number, secondsToLobby: number, onIn
         isJudge={me === view.judge}
         seconds={seconds}
         onAction={send}
+        reactions={reactions}
+        onReact={react}
         onInvite={onInvite}
       />
     )

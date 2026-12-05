@@ -44,9 +44,26 @@
 .judging{white-space:nowrap}
 /* from kit update 2: answer cards lift under the mouse */
 @media (hover:hover) and (pointer:fine){
-  .tappable:hover:not(.answerOn):not(:active){transform:translate(-2px,-2px);box-shadow:var(--shadow-lift)}
+  .tappable:hover:not(.answerOn):not(:active),.react:hover:not(:active):not(:disabled){transform:translate(-2px,-2px);box-shadow:var(--shadow-lift)}
 }
-@media (prefers-reduced-motion:reduce){.tappable{transition:none}}
+/* from kit update 2: reactions. The tray of five word tiles, and the words floating up */
+.tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.react{min-height:52px;border:0;padding:0;background:var(--tile);color:var(--tile-ink);box-shadow:var(--shadow-key);font:400 16px/1 var(--font-takes-display);border-radius:var(--radius-tile);rotate:var(--tilt);cursor:pointer}
+.react:active{transform:translate(3px,3px);box-shadow:var(--shadow-pressed)}
+.react:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.react:disabled{opacity:.5}
+.layer{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.floater{position:absolute;left:var(--x);bottom:120px;display:inline-flex;align-items:center;gap:6px;padding:5px 9px 5px 5px;background:var(--tile);color:var(--tile-ink);box-shadow:var(--shadow-hard);font:400 18px/1 var(--font-takes-display);border-radius:var(--radius-tile);rotate:var(--tilt);animation:float 2000ms cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes float{0%{transform:translateY(20px) scale(.6);opacity:0}12%{transform:translateY(0) scale(1);opacity:1}75%{opacity:1}100%{transform:translateY(-260px) scale(1);opacity:0}}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  .tappable{transition:none}
+  .layer{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding:72px 14px 0;inset:0 0 auto auto}
+  .floater{position:static;animation:none;rotate:0deg}
+}
+@container (min-aspect-ratio:3/2) and (max-height:520px){
+  .react{min-height:44px}
+}
 /* from kit update 2, desktop sizes. Answer cards keep room at the bottom for their number */
 @container (min-width:900px) and (min-height:560px){
   .hand{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:none;max-height:min(420px,calc(100cqh - 320px))}
@@ -57,4 +74,5 @@
   .choose{gap:12px}
   .choose .answer{min-height:58px}
   .bag{scale:1.15}
+  .floater{bottom:160px}
 }

@@ -12,6 +12,16 @@ export interface GameEvent {
 
 // Plenty for any burst of events between two redraws
 const RECENT_EVENTS = 20
+// The kit never shows more than 8 reactions at once
+const RECENT_REACTIONS = 8
+
+// A reaction from the server, numbered as it arrived, with when it arrived in ms
+export interface ReceivedReaction {
+  number: number
+  player: number
+  kind: Of<'reaction'>['reaction']
+  at: number
+}
 
 export interface ServerState {
   // Who this phone is, once the server has let it in
@@ -33,6 +43,9 @@ export interface ServerState {
   events: GameEvent[]
   // How many game events have ever arrived, for numbering them
   eventCount: number
+  // Recent reactions, newest last, and how many have ever arrived
+  reactions: ReceivedReaction[]
+  reactionCount: number
   results: Of<'results'> | null
   // The last error, for a screen to show briefly
   error: Of<'error'> | null
@@ -52,6 +65,8 @@ export const initialState: ServerState = {
   game: null,
   events: [],
   eventCount: 0,
+  reactions: [],
+  reactionCount: 0,
   results: null,
   error: null,
   removed: null,
@@ -88,9 +103,12 @@ export function applyMessage(state: ServerState, message: ServerMessage, at = 0)
     case 'banned':
     case 'replaced':
       return { ...state, removed: message.type }
-    case 'reaction':
-      // Not drawn yet
-      return state
+    case 'reaction': {
+      const number = state.reactionCount + 1
+      const reaction = { number, player: message.player, kind: message.reaction, at }
+      const reactions = [...state.reactions, reaction].slice(-RECENT_REACTIONS)
+      return { ...state, reactions, reactionCount: number }
+    }
     case 'slow_down':
       // Only a script sends fast enough to see this, so there's nothing to show
       return state

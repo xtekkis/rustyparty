@@ -7,7 +7,8 @@ import { InviteTile } from '../../platform/Invite';
 import { useKeys } from '../../primitives/useKeys';
 import { AnswerCard, AnswerHand, JudgeBadge, PlayedStrip, PromptCard, RevealProgress, WinnerBanner, type HandCard } from './Cards';
 import { CardBag, type CardBagHandle } from './CardBag';
-import type { PlayerView, ScoreRow } from '../../types';
+import { ReactionLayer, ReactionTray } from './Reactions';
+import type { PlayerView, Reaction, ReactionKind, ScoreRow } from '../../types';
 import styles from './badTakes.module.css';
 
 const WORLD = 'bad-takes' as const;
@@ -89,17 +90,22 @@ export interface BadTakesRevealScreenProps {
   onNext?: () => void;
   /** Added in rustyparty: shows the Invite tile in the top bar. */
   onInvite?: () => void;
+  /** From kit update 2: everyone but the judge gets the reaction tray, and reactions float over the screen. */
+  onReact?: (kind: ReactionKind) => void;
+  reactions?: Reaction[];
 }
 /** Cards come out one at a time. Pass a ref and call pullOut with the card's text. */
-export const BadTakesRevealScreen = forwardRef<CardBagHandle, BadTakesRevealScreenProps>(function BadTakesRevealScreen({ judge, isJudge, prompt, answers, shown, total, numbered, onNext, onInvite }, ref) {
+export const BadTakesRevealScreen = forwardRef<CardBagHandle, BadTakesRevealScreenProps>(function BadTakesRevealScreen({ judge, isJudge, prompt, answers, shown, total, numbered, onNext, onInvite, onReact, reactions = [] }, ref) {
   const last = shown >= total;
   // From kit update 2: the judge pulls the next card with Space or Enter
   useKeys((e) => { if ((e.key === 'Enter' || e.key === ' ') && isJudge) { e.preventDefault(); onNext?.(); } });
   return (
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={numbered} /></>}
-      thumb={<><RevealProgress total={total} shown={shown} /><CardBag ref={ref} />
-        {isJudge ? <Button onClick={onNext}>{last ? `Show all ${total} cards` : 'Pull the next card'}</Button> : <Strip center>{judge.nickname} is reading it out</Strip>}</>} />
+      thumb={<><RevealProgress total={total} shown={shown} note={isJudge || !onReact ? undefined : `${judge.nickname} is reading`} /><CardBag ref={ref} />
+        {isJudge ? <Button onClick={onNext}>{last ? `Show all ${total} cards` : 'Pull the next card'}</Button> : onReact ? <ReactionTray onReact={onReact} /> : <Strip center>{judge.nickname} is reading it out</Strip>}</>}>
+      <ReactionLayer reactions={reactions} />
+    </Screen>
   );
 });
 
@@ -116,9 +122,12 @@ export interface BadTakesJudgingScreenProps {
   onConfirm?: () => void;
   /** Added in rustyparty: shows the Invite tile in the top bar. */
   onInvite?: () => void;
+  /** From kit update 2: everyone but the judge gets the reaction tray, and reactions float over the screen. */
+  onReact?: (kind: ReactionKind) => void;
+  reactions?: Reaction[];
 }
 /** All cards, no names. The judge taps one, then gives it the point. */
-export function BadTakesJudgingScreen({ judge, isJudge, seconds, prompt, answers, selectedId, onSelect, onConfirm, onInvite }: BadTakesJudgingScreenProps) {
+export function BadTakesJudgingScreen({ judge, isJudge, seconds, prompt, answers, selectedId, onSelect, onConfirm, onInvite, onReact, reactions = [] }: BadTakesJudgingScreenProps) {
   const chosen = isJudge ? answers.find((a) => a.id === selectedId) : undefined;
   // From kit update 2: number keys choose, Enter gives the point. Changed in rustyparty: Enter doesn't also click a focused card
   useKeys((e) => {
@@ -131,7 +140,9 @@ export function BadTakesJudgingScreen({ judge, isJudge, seconds, prompt, answers
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)} timer={<Countdown seconds={seconds} />}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={chosen?.texts} /></>}
       thumb={<><div className={styles.choose}>{answers.map((a, i) => <AnswerCard key={a.id} text={a.texts.join(' / ')} selected={isJudge && a.id === selectedId} shortcut={isJudge && i < 9 ? i + 1 : undefined} onSelect={isJudge ? () => onSelect?.(a.id) : undefined} />)}</div>
-        {isJudge ? <Button disabled={!selectedId} onClick={onConfirm}>{selectedId ? 'Give it the point' : 'Tap the best card'}</Button> : <Strip center>{judge.nickname} is choosing</Strip>}</>} />
+        {isJudge ? <Button disabled={!selectedId} onClick={onConfirm}>{selectedId ? 'Give it the point' : 'Tap the best card'}</Button> : onReact ? <ReactionTray onReact={onReact} /> : <Strip center>{judge.nickname} is choosing</Strip>}</>}>
+      <ReactionLayer reactions={reactions} />
+    </Screen>
   );
 }
 

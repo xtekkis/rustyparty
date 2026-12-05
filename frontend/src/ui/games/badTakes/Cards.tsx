@@ -89,11 +89,12 @@ export function PlayedStrip({ players }: PlayedStripProps) {
   );
 }
 
-export function RevealProgress({ total, shown }: { total: number; shown: number }) {
+/** note from kit update 2, such as who is reading, when the reaction tray takes the strip's place. */
+export function RevealProgress({ total, shown, note }: { total: number; shown: number; note?: string }) {
   return (
     <div className={styles.played} role="status">
       <span className={styles.pips} aria-hidden="true">{Array.from({ length: total }, (_, i) => <span key={i} className={`${styles.pip} ${i < shown ? styles.pipOut : ''}`} />)}</span>
-      <span>Card {shown} of {total}</span>
+      <span>Card {shown} of {total}{note ? `. ${note}` : ''}</span>
     </div>
   );
 }

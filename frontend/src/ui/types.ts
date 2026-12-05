@@ -27,3 +27,6 @@ export interface GameOption {
   /** Added in rustyparty: a short tag beside the name, like "Family friendly" on a deck. */
   tag?: string;
 }
+/** From kit update 2: a reaction floating up, with who sent it. */
+export interface Reaction { id: string; kind: ReactionKind; player: PlayerView; }
+export type ReactionKind = 'ha' | 'oof' | 'yes' | 'ew' | 'wow';

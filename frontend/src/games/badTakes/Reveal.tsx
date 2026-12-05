@@ -1,7 +1,7 @@
 // The judge pulls the answers out of the bag one at a time, and each lands in the prompt
 import { useEffect, useRef, useState } from 'react'
 import type { GameEvent } from '../../serverState'
-import { BadTakesRevealScreen, type CardBagHandle, type PlayerView } from '../../ui'
+import { BadTakesRevealScreen, type CardBagHandle, type PlayerView, type Reaction, type ReactionKind } from '../../ui'
 import type { BadTakesAction, BadTakesEvent, BadTakesView } from './protocol'
 
 interface RevealProps {
@@ -12,6 +12,9 @@ interface RevealProps {
   onAction: (action: BadTakesAction) => void
   // Opens the invite card
   onInvite: () => void
+  // Reactions on screen, and sending one
+  reactions: Reaction[]
+  onReact: (kind: ReactionKind) => void
 }
 
 type Pulled = Extract<BadTakesEvent, { event: 'answer_pulled' }>
@@ -20,7 +23,7 @@ const pulledIn = (event: GameEvent | undefined) => {
   return game?.event === 'answer_pulled' ? game : null
 }
 
-export function Reveal({ view, judge, isJudge, events, onAction, onInvite }: RevealProps) {
+export function Reveal({ view, judge, isJudge, events, onAction, onInvite, reactions, onReact }: RevealProps) {
   // The latest pull, the same object until the next one arrives
   const event = events.findLast((candidate) => pulledIn(candidate))
   const bag = useRef<CardBagHandle>(null)
@@ -66,6 +69,9 @@ export function Reveal({ view, judge, isJudge, events, onAction, onInvite }: Rev
   return (
     <BadTakesRevealScreen
       onInvite={onInvite}
+      reactions={reactions}
+      // The kit's tray shows for everyone but the judge
+      onReact={onReact}
       ref={bag}
       judge={judge}
       isJudge={isJudge}
