@@ -4,7 +4,7 @@ import { Button, Strip, TopBar } from '../../primitives/Controls';
 import { Countdown } from '../../primitives/Countdown';
 import { Scoreboard } from '../../platform/Scoreboard';
 import { InviteTile } from '../../platform/Invite';
-import { useKeys } from '../../primitives/useKeys';
+import { onOtherButton, useKeys } from '../../primitives/useKeys';
 import { AnswerCard, AnswerHand, JudgeBadge, PlayedStrip, PromptCard, RevealProgress, WinnerBanner, type HandCard } from './Cards';
 import { CardBag, type CardBagHandle } from './CardBag';
 import { ReactionLayer, ReactionTray } from './Reactions';
@@ -38,8 +38,10 @@ export function BadTakesPlayScreen({ judge, seconds, prompt, blanks, hand, picke
   const ready = picked.length === blanks;
   // From kit update 2: after one of two picks, it asks for one more
   const playLabel = blanks === 2 ? (ready ? 'Play these cards' : picked.length ? 'Tap one more card' : 'Tap two cards') : (ready ? 'Play this card' : 'Tap a card');
-  // From kit update 2: number keys pick, Enter plays. Changed in rustyparty: Enter doesn't also click a focused card, and can't play twice
+  // From kit update 2: number keys pick, Enter plays. Changed in rustyparty: Enter doesn't also click a focused card, can't play
+  // twice, leaves other focused buttons to their own click, and a held key doesn't repeat
   useKeys((e) => {
+    if (e.repeat || onOtherButton(e)) return;
     const n = Number(e.key);
     if (n >= 1 && n <= hand.length) onPick(hand[n - 1].id);
     if (e.key === 'Enter') { e.preventDefault(); if (ready && !sent) onPlay?.(); }
@@ -68,8 +70,8 @@ export interface BadTakesWaitScreenProps {
 }
 /** While people play. Pass a ref and call dropIn each time someone plays. */
 export const BadTakesWaitScreen = forwardRef<CardBagHandle, BadTakesWaitScreenProps>(function BadTakesWaitScreen({ judge, isJudge, seconds, prompt, others, mine, allIn, onPull, onInvite }, ref) {
-  // From kit update 2: the judge pulls the first card with Space or Enter
-  useKeys((e) => { if ((e.key === 'Enter' || e.key === ' ') && isJudge && allIn) { e.preventDefault(); onPull?.(); } });
+  // From kit update 2: the judge pulls the first card with Space or Enter. Changed in rustyparty: not from a held key or another focused button
+  useKeys((e) => { if (e.repeat || onOtherButton(e)) return; if ((e.key === 'Enter' || e.key === ' ') && isJudge && allIn) { e.preventDefault(); onPull?.(); } });
   return (
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)} timer={allIn ? undefined : <Countdown seconds={seconds} />}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} /></>}
@@ -97,8 +99,8 @@ export interface BadTakesRevealScreenProps {
 /** Cards come out one at a time. Pass a ref and call pullOut with the card's text. */
 export const BadTakesRevealScreen = forwardRef<CardBagHandle, BadTakesRevealScreenProps>(function BadTakesRevealScreen({ judge, isJudge, prompt, answers, shown, total, numbered, onNext, onInvite, onReact, reactions = [] }, ref) {
   const last = shown >= total;
-  // From kit update 2: the judge pulls the next card with Space or Enter
-  useKeys((e) => { if ((e.key === 'Enter' || e.key === ' ') && isJudge) { e.preventDefault(); onNext?.(); } });
+  // From kit update 2: the judge pulls the next card with Space or Enter. Changed in rustyparty: not from a held key or another focused button
+  useKeys((e) => { if (e.repeat || onOtherButton(e)) return; if ((e.key === 'Enter' || e.key === ' ') && isJudge) { e.preventDefault(); onNext?.(); } });
   return (
     <Screen world={WORLD}
       glance={<><TopBar extra={invite(onInvite)}><JudgeBadge judge={judge} isMe={isJudge} /></TopBar><PromptCard text={prompt} answers={answers} numbered={numbered} /></>}
@@ -131,7 +133,7 @@ export function BadTakesJudgingScreen({ judge, isJudge, seconds, prompt, answers
   const chosen = isJudge ? answers.find((a) => a.id === selectedId) : undefined;
   // From kit update 2: number keys choose, Enter gives the point. Changed in rustyparty: Enter doesn't also click a focused card
   useKeys((e) => {
-    if (!isJudge) return;
+    if (!isJudge || e.repeat || onOtherButton(e)) return;
     const n = Number(e.key);
     if (n >= 1 && n <= answers.length) onSelect?.(answers[n - 1].id);
     if (e.key === 'Enter') { e.preventDefault(); if (selectedId) onConfirm?.(); }

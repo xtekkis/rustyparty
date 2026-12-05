@@ -25,7 +25,8 @@ export interface InviteCardProps {
 export function InviteCard({ code, qr, world = 'platform', onClose, onCopy, onShare }: InviteCardProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.focus(); }, []);
-  useKeys((e) => { if (e.key === 'Escape') onClose(); });
+  // A modal layer: while the card is open, the screen behind it hears no keys
+  useKeys((e) => { if (e.key === 'Escape') onClose(); }, true, 'modal');
   return (
     <div ref={box} tabIndex={-1} className={styles.overlay} role="dialog" aria-modal="true" aria-label="Invite players">
       <Screen world={world}
