@@ -110,10 +110,8 @@
 .qrBadge{position:absolute;right:-7px;bottom:-7px;width:26px;height:26px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--avatar-ring);border-radius:var(--radius-tile)}
 .qrBadge svg{width:16px;height:16px}
 /* from kit update 2: a deck is drawn as a stack of cards, and a tag is a small tilted ivory tile */
-.deck{margin-top:8px;margin-right:8px;isolation:isolate}
-.deck::before,.deck::after{content:"";position:absolute;inset:0;background:var(--card);border-radius:var(--radius-tile);z-index:-1}
-.deck::before{translate:8px -8px;box-shadow:2px 2px 0 var(--avatar-ring)}
-.deck::after{translate:4px -4px;background:var(--panel)}
+/* Changed in rustyparty: the stack is box shadows, which always sit behind the card. The kit's ::before and ::after inside an isolated card drew over its face */
+.deck{margin-top:8px;margin-right:8px;--stack:4px -4px 0 var(--panel),8px -8px 0 var(--card),10px -6px 0 var(--avatar-ring);box-shadow:var(--shadow-hard),var(--stack)}
 .tag{display:inline-block;background:var(--tile);color:var(--tile-ink);font:700 13px/1 var(--font-body);padding:5px 8px;border-radius:var(--radius-tile);rotate:-1.5deg}
 /* from kit update 2: the number key that votes for this card, on a computer */
 .kbd{margin-left:auto;font:700 13px/1 var(--font-body);min-width:24px;padding:5px 6px;text-align:center;background:var(--panel);color:var(--ink);border-radius:var(--radius-tile)}
@@ -121,6 +119,7 @@
 /* from kit update 2: keys, game cards, avatar picks and the QR lift under the mouse */
 @media (hover:hover) and (pointer:fine){
   .key:hover:not(:active):not(:disabled),.game:not(:disabled):hover:not(:active),.pick:hover,.qrButton:hover:not(:active){transform:translate(-2px,-2px);box-shadow:var(--shadow-lift)}
+  .deck:not(:disabled):hover:not(:active){box-shadow:var(--shadow-lift),var(--stack)}
   .mod:hover,.step button:hover:not(:disabled){background:var(--divider)}
 }
 @media (prefers-reduced-motion:reduce){.game,.qrButton{transition:none}}
