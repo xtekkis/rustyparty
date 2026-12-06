@@ -90,6 +90,9 @@
   .center + .thumb{max-width:420px;align-self:center}
   .logo{height:96px;font-size:54px}
   .code{width:56px;height:76px;font-size:40px}
-  .banner{left:50%;right:auto;translate:-50% 0;min-width:420px;max-width:640px;top:24px}
   .title{font-size:34px}
+}
+/* Changed in rustyparty: banners are drawn outside any screen, so they measure the window, not a screen box */
+@media (min-width:900px) and (min-height:560px){
+  .banner{left:50%;right:auto;translate:-50% 0;min-width:420px;max-width:640px;top:24px}
 }
