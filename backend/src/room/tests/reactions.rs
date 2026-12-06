@@ -42,11 +42,13 @@ async fn a_reaction_goes_to_everyone_with_who_sent_it() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn the_judge_cant_react() {
+async fn the_judges_reaction_is_dropped_quietly() {
     let (mut room, mut phones, _commands, _me) = room_reading();
     room.react(1, "ha");
-    assert_eq!(error_code(phones[0].try_recv().ok()), "cant_react_now");
-    assert!(reactions(&mut phones[1]).is_empty());
+    // No reaction for anyone, and no error banner for the judge
+    for phone in &mut phones {
+        assert!(drain(phone).is_empty());
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -78,18 +80,25 @@ async fn each_player_reacts_at_most_once_a_second() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn nobody_reacts_while_cards_are_played() {
+async fn a_late_tap_while_cards_are_played_is_dropped_quietly() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     let (_commands, me) = test_me();
     room.start_game(&bad_takes(), None, &me);
-    drain(&mut phones[1]);
+    for phone in &mut phones {
+        drain(phone);
+    }
+    // Sam's tray was still up a moment after the round moved on
     room.react(2, "ha");
-    assert_eq!(error_code(phones[1].try_recv().ok()), "cant_react_now");
+    for phone in &mut phones {
+        assert!(drain(phone).is_empty());
+    }
 }
 
 #[test]
-fn nobody_reacts_outside_a_game() {
+fn a_tap_after_the_game_is_dropped_quietly() {
     let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
     room.react(2, "ha");
-    assert_eq!(error_code(phones[1].try_recv().ok()), "not_in_game");
+    for phone in &mut phones {
+        assert!(drain(phone).is_empty());
+    }
 }

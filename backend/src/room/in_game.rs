@@ -76,18 +76,17 @@ impl Room {
     }
 
     // A reaction goes to everyone, if it's a known word, the game takes one from this player now,
-    // and it isn't too soon after their last. Too soon is dropped quietly
+    // and it isn't too soon after their last. Only an unknown word gets an error: the rest are
+    // taps that came a moment late or too fast, so they're dropped quietly
     pub(super) fn react(&mut self, player_id: u32, reaction: &str) {
         let Some(&reaction) = REACTIONS.iter().find(|&&known| known == reaction) else {
             self.send_error(player_id, "unknown_reaction", "That reaction doesn't exist");
             return;
         };
         let RoomState::InGame { game, .. } = &self.state else {
-            self.send_error(player_id, "not_in_game", "No game is running");
             return;
         };
         if !game.accepts_reaction(player_id) {
-            self.send_error(player_id, "cant_react_now", "You can't react right now");
             return;
         }
         let now = Instant::now();
