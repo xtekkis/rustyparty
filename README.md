@@ -19,15 +19,16 @@ A real-time party game platform built in Rust. Friends join a room from their ph
 - **Vote on the game, then the deck.** When everyone is ready, the room votes on the game, then on its deck. Votes show up live, and a tie is broken at random.
 - **Drop-in friendly.** If a phone locks or the connection drops, that player gets their seat, cards and score back. Players who arrive late are dealt in at the next round.
 - **Nobody holds up the game.** The game doesn't wait for players whose phones are down. Someone who misses two rounds in a row sits out until they play again. If the judge drops, the round goes to the next judge. If the host is away for 30 seconds, another player becomes host.
-- **Play again.** After a game the final scores are shown and the room goes back to the lobby, so the same group can play another round.
+- **Play again.** After a game the final scores are shown and the room goes back to the lobby, so the same group can play another round. The lobby keeps count of how many games each player has won.
+- **Works on a laptop too.** On a bigger screen the game spreads into two columns, and keyboard shortcuts pick cards, vote and judge.
 
 ## Bad Takes
 
 The first game is **Bad Takes**, an adult fill-in-the-blank card game for 3 to 10 players.
 
-Each round one player is the judge and reveals a prompt with a blank. Everyone else picks the funniest answer card from their hand, sees it in the sentence, and plays it into a bag. The judge pulls the answers out one at a time and reads them aloud without knowing who played what, then gives the point to a favourite. The judge role moves round the table, and the first to reach the target score wins.
+Each round one player is the judge and reveals a prompt with a blank. Everyone else picks the funniest answer card from their hand, sees it in the sentence, and plays it into a bag. The judge pulls the answers out one at a time and reads them aloud without knowing who played what, then gives the point to a favourite. While the answers are read, everyone else can send quick reactions that pop up on every phone. The judge role moves round the table, and the first to reach the target score wins.
 
-There are two decks: **Starter**, cheeky and rude, and **Spicy**, filthier and darker.
+There are three decks: **Starter**, cheeky and rude; **Family**, silly but fine for kids and grandparents; and **Spicy**, filthier and darker.
 
 ## Architecture
 
