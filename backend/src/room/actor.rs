@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tokio::sync::mpsc::{self, WeakSender, error::TrySendError};
-use tokio::sync::oneshot;
+use tokio::sync::{Notify, oneshot};
 use tokio::time::Instant;
 
 use super::{Room, RoomState};
@@ -21,7 +21,24 @@ pub(super) const EMPTY_ROOM_LIFETIME: Duration = Duration::from_secs(5 * 60);
 pub type RoomMap = Arc<Mutex<HashMap<String, RoomHandle>>>;
 
 // Messages to one player's phone
-pub type Connection = mpsc::Sender<ServerMessage>;
+#[derive(Clone)]
+pub struct Connection {
+    messages: mpsc::Sender<ServerMessage>,
+    // Raised by the room when the phone stops reading, so its connection closes
+    stop: Arc<Notify>,
+}
+
+impl Connection {
+    // Whether both are the same phone's connection
+    pub fn same_as(&self, other: &Connection) -> bool {
+        self.messages.same_channel(&other.messages)
+    }
+
+    // Finishes once the room has given up on this phone
+    pub async fn stopped(&self) {
+        self.stop.notified().await;
+    }
+}
 
 // How many messages can wait for one phone. A phone that keeps up reads them as fast as
 // they come, so only one that has stopped reading gets this far behind
@@ -29,7 +46,9 @@ pub const OUTGOING_QUEUE_SIZE: usize = 256;
 
 // A connection for a phone, and where the phone's messages arrive
 pub fn new_connection() -> (Connection, mpsc::Receiver<ServerMessage>) {
-    mpsc::channel(OUTGOING_QUEUE_SIZE)
+    let (messages, receiver) = mpsc::channel(OUTGOING_QUEUE_SIZE);
+    let stop = Arc::new(Notify::new());
+    (Connection { messages, stop }, receiver)
 }
 
 // Everything a room can be asked to do
@@ -299,9 +318,9 @@ pub(super) fn remind(me: &WeakSender<RoomCommand>, delay: Duration, command: Roo
 }
 
 // A closed connection can't receive, so ignore that. A full one belongs to a phone that
-// stopped reading, and the message is dropped
+// stopped reading: its connection closes, and the seat waits as for any dropped phone
 pub(super) fn send(connection: &Connection, message: ServerMessage) {
-    if let Err(TrySendError::Full(_)) = connection.try_send(message) {
-        tracing::warn!("Dropped a message for a phone that stopped reading");
+    if let Err(TrySendError::Full(_)) = connection.messages.try_send(message) {
+        connection.stop.notify_one();
     }
 }

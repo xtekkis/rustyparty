@@ -192,7 +192,7 @@ impl Room {
             return;
         };
         // Skip if a newer connection has taken over this seat
-        if !player.sender.same_channel(connection) {
+        if !player.sender.same_as(connection) {
             return;
         }
         player.disconnected_since = Some(since);

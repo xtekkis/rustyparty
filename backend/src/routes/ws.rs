@@ -90,7 +90,7 @@ async fn handle_socket(mut socket: WebSocket, state: AppState, ip: IpAddr) {
                     if !warned {
                         warned = true;
                         tracing::warn!("Dropping messages from a connection sending too fast");
-                        if send_message(&mut socket, &ServerMessage::SlowDown).await.is_err() {
+                        if !send_unless_stopped(&mut socket, &ServerMessage::SlowDown, &sender).await {
                             break;
                         }
                     }
@@ -102,13 +102,13 @@ async fn handle_socket(mut socket: WebSocket, state: AppState, ip: IpAddr) {
                 };
                 let reply = handle_text(&text, &state, ip, &mut joined, &sender).await;
                 if let Some(reply) = reply
-                    && send_message(&mut socket, &reply).await.is_err()
+                    && !send_unless_stopped(&mut socket, &reply, &sender).await
                 {
                     break;
                 }
             }
             Some(outgoing) = receiver.recv() => {
-                if send_message(&mut socket, &outgoing).await.is_err() {
+                if !send_unless_stopped(&mut socket, &outgoing, &sender).await {
                     break;
                 }
                 // Kicked, banned or replaced connections are closed by the server
@@ -119,6 +119,11 @@ async fn handle_socket(mut socket: WebSocket, state: AppState, ip: IpAddr) {
                     let _ = socket.send(Message::Close(None)).await;
                     break;
                 }
+            }
+            // Its messages piled up, so the phone has stopped reading
+            () = sender.stopped() => {
+                tracing::warn!("Closing a connection that stopped reading");
+                break;
             }
         }
     }
@@ -281,6 +286,22 @@ fn room_not_found() -> ServerMessage {
 
 fn not_joined() -> ServerMessage {
     ServerMessage::error("not_joined", "Join a room first")
+}
+
+// Send one message, unless the room gives up on this phone while it waits.
+// A phone that stops reading leaves the send waiting forever. False means close
+async fn send_unless_stopped(
+    socket: &mut WebSocket,
+    message: &ServerMessage,
+    connection: &Connection,
+) -> bool {
+    tokio::select! {
+        sent = send_message(socket, message) => sent.is_ok(),
+        () = connection.stopped() => {
+            tracing::warn!("Closing a connection that stopped reading");
+            false
+        }
+    }
 }
 
 // Send one message to this player as JSON
