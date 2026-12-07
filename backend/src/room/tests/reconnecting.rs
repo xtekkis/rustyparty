@@ -252,3 +252,55 @@ fn old_timer_ignores_a_newer_disconnect() {
     assert!(!room.remove_if_gone_since(sam_id, first));
     assert!(room.remove_if_gone_since(sam_id, second));
 }
+
+// Whether the room has given up on this phone. A yes is only given once
+async fn given_up(connection: &Connection) -> bool {
+    tokio::time::timeout(Duration::ZERO, connection.stopped())
+        .await
+        .is_ok()
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_phone_that_never_reads_is_dropped_and_the_others_keep_playing() {
+    let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
+    let (_commands, me) = test_me();
+    room.start_game(&DUMMY_INFO, None, &me);
+    let alex = room.players[0].sender.clone();
+
+    // Alex's phone never reads. Sam's and Kim's read everything
+    while phones[0].len() < OUTGOING_QUEUE_SIZE {
+        room.broadcast(&room.lobby_message());
+        drain(&mut phones[1]);
+        drain(&mut phones[2]);
+    }
+    // A full queue is fine, one more message than can wait is not
+    assert!(!given_up(&alex).await);
+    room.broadcast(&room.lobby_message());
+    assert!(given_up(&alex).await);
+
+    // Its connection closes, and the seat waits as for any dropped phone
+    room.disconnect(1, &alex, &me);
+    let players = drain(&mut phones[1])
+        .into_iter()
+        .rev()
+        .find_map(|message| match message {
+            ServerMessage::Lobby { players, .. } => Some(players),
+            _ => None,
+        })
+        .expect("a lobby message");
+    assert!(!players[0].connected);
+    assert!(players[1].connected);
+
+    // Sam and Kim keep playing
+    room.game_action(2, json!({ "kind": "press" }), &me);
+    assert_eq!(
+        last_game_view(&mut phones[1]),
+        Some(json!({ "presses": 1 }))
+    );
+
+    // Back with the token, Alex gets the whole game again
+    let token = room.players[0].token.clone();
+    let (connection, mut messages) = new_connection();
+    room.join("Alex".to_string(), None, Some(token), connection, &me);
+    assert_eq!(last_game_view(&mut messages), Some(json!({ "presses": 0 })));
+}
