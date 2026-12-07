@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use tokio::sync::mpsc::{self, UnboundedSender, WeakSender};
+use tokio::sync::mpsc::{self, WeakSender, error::TrySendError};
 use tokio::sync::oneshot;
 use tokio::time::Instant;
 
@@ -21,7 +21,16 @@ pub(super) const EMPTY_ROOM_LIFETIME: Duration = Duration::from_secs(5 * 60);
 pub type RoomMap = Arc<Mutex<HashMap<String, RoomHandle>>>;
 
 // Messages to one player's phone
-pub type Connection = UnboundedSender<ServerMessage>;
+pub type Connection = mpsc::Sender<ServerMessage>;
+
+// How many messages can wait for one phone. A phone that keeps up reads them as fast as
+// they come, so only one that has stopped reading gets this far behind
+pub const OUTGOING_QUEUE_SIZE: usize = 256;
+
+// A connection for a phone, and where the phone's messages arrive
+pub fn new_connection() -> (Connection, mpsc::Receiver<ServerMessage>) {
+    mpsc::channel(OUTGOING_QUEUE_SIZE)
+}
 
 // Everything a room can be asked to do
 pub enum RoomCommand {
@@ -289,7 +298,10 @@ pub(super) fn remind(me: &WeakSender<RoomCommand>, delay: Duration, command: Roo
     });
 }
 
-// A closed connection can't receive, so ignore the error
+// A closed connection can't receive, so ignore that. A full one belongs to a phone that
+// stopped reading, and the message is dropped
 pub(super) fn send(connection: &Connection, message: ServerMessage) {
-    let _ = connection.send(message);
+    if let Err(TrySendError::Full(_)) = connection.try_send(message) {
+        tracing::warn!("Dropped a message for a phone that stopped reading");
+    }
 }

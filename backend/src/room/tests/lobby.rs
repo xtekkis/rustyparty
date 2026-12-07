@@ -17,7 +17,7 @@ fn ready_only_changes_in_the_lobby() {
 #[test]
 fn points_to_win_only_change_in_the_lobby() {
     let mut room = Room::new("KXTP".to_string());
-    let (connection, mut messages) = mpsc::unbounded_channel();
+    let (connection, mut messages) = new_connection();
     let alex = room.add_player("Alex".to_string(), None, connection).id;
 
     room.state = RoomState::Voting {
@@ -115,7 +115,7 @@ fn host_passes_to_next_earliest_player() {
 #[test]
 fn kicked_player_is_told_and_can_rejoin() {
     let mut room = Room::new("KXTP".to_string());
-    let (sender, mut receiver) = mpsc::unbounded_channel();
+    let (sender, mut receiver) = new_connection();
     let sam = room.add_player("Sam".to_string(), None, sender);
     let (sam_id, sam_token) = (sam.id, sam.token.clone());
 
@@ -129,7 +129,7 @@ fn kicked_player_is_told_and_can_rejoin() {
 #[test]
 fn banned_player_is_told_and_blocked() {
     let mut room = Room::new("KXTP".to_string());
-    let (sender, mut receiver) = mpsc::unbounded_channel();
+    let (sender, mut receiver) = new_connection();
     let sam = room.add_player("Sam".to_string(), None, sender);
     let (sam_id, sam_token) = (sam.id, sam.token.clone());
 

@@ -2,7 +2,7 @@
 use super::*;
 
 // The time left in the last game view this phone got, if it got one
-fn view_ends_in(messages: &mut UnboundedReceiver<ServerMessage>) -> Option<Option<u64>> {
+fn view_ends_in(messages: &mut mpsc::Receiver<ServerMessage>) -> Option<Option<u64>> {
     drain(messages)
         .into_iter()
         .rev()
@@ -39,7 +39,7 @@ async fn a_phone_coming_back_gets_the_time_left() {
     tokio::time::sleep(Duration::from_secs(20)).await;
 
     let token = room.players[1].token.clone();
-    let (connection, mut new_phone) = mpsc::unbounded_channel();
+    let (connection, mut new_phone) = new_connection();
     room.join("Sam".to_string(), None, Some(token), connection, &me);
     assert_eq!(view_ends_in(&mut new_phone), Some(Some(40)));
 }

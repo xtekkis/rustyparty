@@ -4,7 +4,7 @@ use super::*;
 // Bad Takes with Alex judging and both answers in the bag, so Sam and Kim can react
 fn room_reading() -> (
     Room,
-    Vec<UnboundedReceiver<ServerMessage>>,
+    Vec<mpsc::Receiver<ServerMessage>>,
     mpsc::Sender<RoomCommand>,
     WeakSender<RoomCommand>,
 ) {
@@ -22,7 +22,7 @@ fn room_reading() -> (
 }
 
 // The reactions this phone got, as who sent them and the word
-fn reactions(phone: &mut UnboundedReceiver<ServerMessage>) -> Vec<(u32, &'static str)> {
+fn reactions(phone: &mut mpsc::Receiver<ServerMessage>) -> Vec<(u32, &'static str)> {
     drain(phone)
         .into_iter()
         .filter_map(|message| match message {

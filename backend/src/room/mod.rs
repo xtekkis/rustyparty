@@ -16,11 +16,11 @@ pub mod vote;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
-use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
 use crate::games::{GAMES, Game, GameInfo, find_game};
 use crate::protocol::{LobbyPlayer, RoomPhase, RoomSettings, ServerMessage, VoteOption};
+use actor::{Connection, send};
 pub use nickname::clean_nickname;
 use nickname::nickname_key;
 use player::{Player, generate_token};
@@ -143,7 +143,7 @@ impl Room {
         &mut self,
         nickname: String,
         avatar: Option<String>,
-        sender: UnboundedSender<ServerMessage>,
+        sender: Connection,
     ) -> &Player {
         let id = self.next_player_id;
         self.next_player_id += 1;
@@ -193,11 +193,7 @@ impl Room {
     }
 
     // Give a returning player their seat back, with messages going to their new connection
-    pub fn reconnect(
-        &mut self,
-        token: &str,
-        sender: UnboundedSender<ServerMessage>,
-    ) -> Option<u32> {
+    pub fn reconnect(&mut self, token: &str, sender: Connection) -> Option<u32> {
         let player = self
             .players
             .iter_mut()
@@ -206,7 +202,7 @@ impl Room {
 
         // The newest connection wins, an older one still open is told and closes
         let old_sender = std::mem::replace(&mut player.sender, sender);
-        let _ = old_sender.send(ServerMessage::Replaced);
+        send(&old_sender, ServerMessage::Replaced);
 
         Some(player.id)
     }
@@ -245,7 +241,7 @@ impl Room {
     fn send_and_remove(&mut self, player_id: u32, message: ServerMessage) -> Option<String> {
         let player = self.players.iter().find(|player| player.id == player_id)?;
         // Their connection closes when this arrives
-        let _ = player.sender.send(message);
+        send(&player.sender, message);
         let token = player.token.clone();
         self.remove_player(player_id);
         Some(token)
@@ -357,8 +353,7 @@ impl Room {
     // Send a message to every player in the room
     pub fn broadcast(&self, message: &ServerMessage) {
         for player in &self.players {
-            // A closed connection can't receive, so ignore the error
-            let _ = player.sender.send(message.clone());
+            send(&player.sender, message.clone());
         }
     }
 }

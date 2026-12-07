@@ -12,14 +12,14 @@ use axum::{
 };
 use std::net::IpAddr;
 
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 use tokio::time::Instant;
 
 use crate::AppState;
 use crate::client_ip::{ClientIp, client_ip};
 use crate::limits::{Bucket, MESSAGES};
 use crate::protocol::{ClientMessage, ServerMessage};
-use crate::room::actor::{Connection, RoomCommand, RoomHandle};
+use crate::room::actor::{Connection, RoomCommand, RoomHandle, new_connection};
 
 // The biggest real message, a join, is well under 1 KB. Without a limit one message
 // could be 64 MB, all of it read into memory before it's refused
@@ -65,7 +65,7 @@ async fn handle_socket(mut socket: WebSocket, state: AppState, ip: IpAddr) {
     tracing::debug!("WebSocket connected");
 
     // The room sends to this player through the sender
-    let (sender, mut receiver) = mpsc::unbounded_channel::<ServerMessage>();
+    let (sender, mut receiver) = new_connection();
 
     // The room and player id, once this connection has joined
     let mut joined: Option<(RoomHandle, u32)> = None;

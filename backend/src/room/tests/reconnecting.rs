@@ -9,7 +9,7 @@ async fn reconnecting_mid_game_shows_the_game_at_once() {
     room.game_action(1, json!({ "kind": "press" }), &me);
     let token = room.players[0].token.clone();
 
-    let (connection, mut messages) = mpsc::unbounded_channel();
+    let (connection, mut messages) = new_connection();
     room.join("Alex".to_string(), None, Some(token), connection, &me);
     assert_eq!(last_game_view(&mut messages), Some(json!({ "presses": 1 })));
 }
@@ -36,7 +36,7 @@ async fn a_disconnect_tells_everyone_the_time_left() {
 #[tokio::test(start_paused = true)]
 async fn disconnected_player_is_removed_after_grace() {
     let (room, _rooms) = spawn_room();
-    let (connection, _messages) = mpsc::unbounded_channel();
+    let (connection, _messages) = new_connection();
     let (reply, player_id) = oneshot::channel();
     room.send(RoomCommand::Join {
         nickname: "Sam".to_string(),
@@ -163,7 +163,7 @@ fn reconnect_restores_the_seat() {
         .expect("Sam is in the room")
         .disconnected_since = Some(Instant::now());
 
-    let (new_sender, mut new_receiver) = mpsc::unbounded_channel();
+    let (new_sender, mut new_receiver) = new_connection();
     assert_eq!(room.reconnect(&sam_token, new_sender), Some(sam_id));
 
     let sam = &room.players[0];
@@ -179,11 +179,11 @@ fn reconnect_restores_the_seat() {
 #[test]
 fn newest_connection_replaces_the_old_one() {
     let mut room = Room::new("KXTP".to_string());
-    let (old_sender, mut old_receiver) = mpsc::unbounded_channel();
+    let (old_sender, mut old_receiver) = new_connection();
     let sam = room.add_player("Sam".to_string(), None, old_sender);
     let (sam_id, sam_token) = (sam.id, sam.token.clone());
 
-    let (new_sender, mut new_receiver) = mpsc::unbounded_channel();
+    let (new_sender, mut new_receiver) = new_connection();
     assert_eq!(room.reconnect(&sam_token, new_sender), Some(sam_id));
     assert!(matches!(
         old_receiver.try_recv(),

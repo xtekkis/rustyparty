@@ -1,8 +1,7 @@
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 
-use crate::protocol::ServerMessage;
+use super::actor::Connection;
 
 // A player in a room
 // No Debug on purpose, so the token can't end up in logs
@@ -17,7 +16,7 @@ pub struct Player {
     pub disconnected_since: Option<Instant>,
     pub token: String,
     // Messages for this player's connection
-    pub sender: UnboundedSender<ServerMessage>,
+    pub sender: Connection,
     // Games won since they joined this room. Gone when they leave or the room closes
     pub wins: u32,
     // When they last reacted, so a fast tapper can't flood the room

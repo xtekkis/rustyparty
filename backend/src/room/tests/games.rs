@@ -90,7 +90,7 @@ async fn the_phase_follows_the_game_to_the_results_and_back() {
 }
 
 // The game id in the last lobby message this phone got
-fn last_game_id(phone: &mut UnboundedReceiver<ServerMessage>) -> Option<Option<&'static str>> {
+fn last_game_id(phone: &mut mpsc::Receiver<ServerMessage>) -> Option<Option<&'static str>> {
     drain(phone)
         .into_iter()
         .rev()
@@ -133,7 +133,7 @@ async fn a_late_joiner_hears_which_game_is_running() {
     let (_commands, me) = test_me();
     room.start_game(&DUMMY_INFO, None, &me);
 
-    let (connection, mut late) = mpsc::unbounded_channel();
+    let (connection, mut late) = new_connection();
     room.join("Lee".to_string(), None, None, connection, &me);
     assert_eq!(last_game_id(&mut late), Some(Some("dummy")));
 }
@@ -170,7 +170,7 @@ async fn a_phone_coming_back_during_the_results_hears_the_phase() {
     room.finish_game_if_over(&me);
 
     let token = room.players[1].token.clone();
-    let (connection, mut new_phone) = mpsc::unbounded_channel();
+    let (connection, mut new_phone) = new_connection();
     room.join("Sam".to_string(), None, Some(token), connection, &me);
     assert_eq!(last_phase(&mut new_phone), Some(RoomPhase::Results));
 }
@@ -318,7 +318,7 @@ async fn game_timer_fires_after_its_delay() {
 #[test]
 fn game_timer_only_reaches_the_game_that_asked() {
     let mut room = Room::new("KXTP".to_string());
-    let (connection, mut messages) = mpsc::unbounded_channel();
+    let (connection, mut messages) = new_connection();
     room.add_player("Alex".to_string(), None, connection);
     room.state = RoomState::InGame {
         game: Box::new(DummyGame::default()),
@@ -401,7 +401,7 @@ async fn late_joiner_is_passed_to_the_game() {
     let (_commands, me) = test_me();
     room.start_game(&DUMMY_INFO, None, &me);
 
-    let (connection, mut messages) = mpsc::unbounded_channel();
+    let (connection, mut messages) = new_connection();
     let lee = room
         .join("Lee".to_string(), None, None, connection, &me)
         .expect("Lee joins");
@@ -428,7 +428,7 @@ fn game_messages_reach_everyone() {
 }
 
 // Each player's wins in the last lobby message this phone got, in join order
-fn last_wins(phone: &mut UnboundedReceiver<ServerMessage>) -> Vec<(String, u32)> {
+fn last_wins(phone: &mut mpsc::Receiver<ServerMessage>) -> Vec<(String, u32)> {
     drain(phone)
         .into_iter()
         .rev()

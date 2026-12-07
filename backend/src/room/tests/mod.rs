@@ -14,11 +14,11 @@ use rand::SeedableRng;
 use rand::rngs::StdRng;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
-use tokio::sync::mpsc::{self, UnboundedReceiver, WeakSender};
+use tokio::sync::mpsc::{self, WeakSender};
 use tokio::sync::oneshot;
 
 // The phase in the last lobby message this phone got
-fn last_phase(messages: &mut UnboundedReceiver<ServerMessage>) -> Option<RoomPhase> {
+fn last_phase(messages: &mut mpsc::Receiver<ServerMessage>) -> Option<RoomPhase> {
     drain(messages)
         .into_iter()
         .rev()
@@ -43,8 +43,8 @@ async fn join(
     room: &RoomHandle,
     nickname: &str,
     token: Option<String>,
-) -> (Option<u32>, UnboundedReceiver<ServerMessage>) {
-    let (connection, messages) = mpsc::unbounded_channel();
+) -> (Option<u32>, mpsc::Receiver<ServerMessage>) {
+    let (connection, messages) = new_connection();
     let (reply, player_id) = oneshot::channel();
     room.send(RoomCommand::Join {
         nickname: nickname.to_string(),
@@ -82,22 +82,22 @@ fn error_code(message: Option<ServerMessage>) -> String {
 }
 
 // Everything this phone has been sent since it was last read
-fn drain(messages: &mut UnboundedReceiver<ServerMessage>) -> Vec<ServerMessage> {
+fn drain(messages: &mut mpsc::Receiver<ServerMessage>) -> Vec<ServerMessage> {
     std::iter::from_fn(|| messages.try_recv().ok()).collect()
 }
 
 // The last game event this phone got
-fn last_game_event(messages: &mut UnboundedReceiver<ServerMessage>) -> Option<Value> {
+fn last_game_event(messages: &mut mpsc::Receiver<ServerMessage>) -> Option<Value> {
     game_messages(messages).0.pop()
 }
 
 // The last game view this phone got
-fn last_game_view(messages: &mut UnboundedReceiver<ServerMessage>) -> Option<Value> {
+fn last_game_view(messages: &mut mpsc::Receiver<ServerMessage>) -> Option<Value> {
     Some(game_messages(messages).1).filter(|view| !view.is_null())
 }
 
 // The game events this phone got, and the last view
-fn game_messages(messages: &mut UnboundedReceiver<ServerMessage>) -> (Vec<Value>, Value) {
+fn game_messages(messages: &mut mpsc::Receiver<ServerMessage>) -> (Vec<Value>, Value) {
     let (mut events, mut view) = (Vec::new(), Value::Null);
     for message in drain(messages) {
         match message {
@@ -126,7 +126,7 @@ fn bad_takes() -> GameInfo {
     }
 }
 
-fn full_room() -> (Room, Vec<UnboundedReceiver<ServerMessage>>) {
+fn full_room() -> (Room, Vec<mpsc::Receiver<ServerMessage>>) {
     let names: Vec<String> = (1..=MAX_ROOM_PLAYERS)
         .map(|n| format!("Player {n}"))
         .collect();
@@ -166,12 +166,12 @@ fn start_vote(room: &mut Room, me: &WeakSender<RoomCommand>) {
 }
 
 // A room with these players in it, and their phones' messages
-fn room_with(nicknames: &[&str]) -> (Room, Vec<UnboundedReceiver<ServerMessage>>) {
+fn room_with(nicknames: &[&str]) -> (Room, Vec<mpsc::Receiver<ServerMessage>>) {
     let mut room = Room::new("KXTP".to_string());
     room.games = std::slice::from_ref(&DUMMY_INFO);
     let mut phones = Vec::new();
     for nickname in nicknames {
-        let (connection, messages) = mpsc::unbounded_channel();
+        let (connection, messages) = new_connection();
         room.add_player(nickname.to_string(), None, connection);
         phones.push(messages);
     }
@@ -179,6 +179,6 @@ fn room_with(nicknames: &[&str]) -> (Room, Vec<UnboundedReceiver<ServerMessage>>
 }
 
 // Messages sent to it are dropped, tests here don't read them
-fn test_sender() -> UnboundedSender<ServerMessage> {
-    mpsc::unbounded_channel().0
+fn test_sender() -> Connection {
+    new_connection().0
 }

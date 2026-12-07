@@ -129,7 +129,7 @@ async fn the_judge_leaving_cancels_the_round() {
 
 // Note the answer cards in everything each phone got, and keep its last view
 fn read_all(
-    phones: &mut [UnboundedReceiver<ServerMessage>],
+    phones: &mut [mpsc::Receiver<ServerMessage>],
     seen: &mut [HashSet<u64>],
     views: &mut [Value],
 ) {

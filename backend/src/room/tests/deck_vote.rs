@@ -2,7 +2,7 @@
 use super::*;
 
 // A room where Bad Takes, with its two decks, is the only game
-fn bad_takes_room(nicknames: &[&str]) -> (Room, Vec<UnboundedReceiver<ServerMessage>>) {
+fn bad_takes_room(nicknames: &[&str]) -> (Room, Vec<mpsc::Receiver<ServerMessage>>) {
     let (mut room, phones) = room_with(nicknames);
     // Leaked so the game list lives as long as the room needs it
     room.games = Box::leak(Box::new([bad_takes()]));
@@ -20,7 +20,7 @@ fn everyone_picks_bad_takes(room: &mut Room, me: &WeakSender<RoomCommand>) {
 }
 
 // The deck in the last vote result and the prompt in the last game view this phone got
-fn deck_and_prompt(phone: &mut UnboundedReceiver<ServerMessage>) -> (Option<String>, String) {
+fn deck_and_prompt(phone: &mut mpsc::Receiver<ServerMessage>) -> (Option<String>, String) {
     let mut deck = None;
     let mut prompt = String::new();
     for message in drain(phone) {

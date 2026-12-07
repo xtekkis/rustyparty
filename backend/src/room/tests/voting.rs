@@ -143,7 +143,7 @@ async fn unanswered_vote_returns_the_room_to_the_lobby() {
     assert!(players.iter().all(|player| !player.ready));
 }
 
-fn got_vote_state(messages: &mut UnboundedReceiver<ServerMessage>) -> bool {
+fn got_vote_state(messages: &mut mpsc::Receiver<ServerMessage>) -> bool {
     // Skip lobby updates
     while let Ok(message) = messages.try_recv() {
         if matches!(message, ServerMessage::VoteState { .. }) {
@@ -199,7 +199,7 @@ async fn disconnected_player_does_not_hold_up_the_vote() {
 
 // The votes in the newest vote_state this phone got
 fn latest_votes(
-    messages: &mut UnboundedReceiver<ServerMessage>,
+    messages: &mut mpsc::Receiver<ServerMessage>,
 ) -> Option<BTreeMap<&'static str, Vec<u32>>> {
     let mut latest = None;
     while let Ok(message) = messages.try_recv() {
@@ -210,7 +210,7 @@ fn latest_votes(
     latest
 }
 
-fn voting_room(nicknames: &[&str]) -> (Room, Vec<UnboundedReceiver<ServerMessage>>) {
+fn voting_room(nicknames: &[&str]) -> (Room, Vec<mpsc::Receiver<ServerMessage>>) {
     let (mut room, phones) = room_with(nicknames);
     room.state = RoomState::Voting {
         votes: HashMap::new(),
@@ -264,7 +264,7 @@ fn joining_during_the_vote_shows_the_vote() {
     let (_commands, me) = test_me();
     room.vote(1, "dummy");
 
-    let (connection, mut messages) = mpsc::unbounded_channel();
+    let (connection, mut messages) = new_connection();
     let lee = room.join("Lee".to_string(), None, None, connection, &me);
     assert!(lee.is_some());
     let votes = latest_votes(&mut messages).expect("Lee gets the vote");

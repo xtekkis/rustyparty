@@ -5,7 +5,7 @@ use super::*;
 async fn a_full_room_turns_new_players_away() {
     let (mut room, _phones) = full_room();
     let (_commands, me) = test_me();
-    let (connection, mut messages) = mpsc::unbounded_channel();
+    let (connection, mut messages) = new_connection();
 
     let joined = room.join("Late".to_string(), None, None, connection, &me);
     assert_eq!(joined, None);
@@ -18,7 +18,7 @@ async fn a_full_room_still_lets_players_back_in() {
     let (mut room, _phones) = full_room();
     let (_commands, me) = test_me();
     let token = room.players[2].token.clone();
-    let (connection, _messages) = mpsc::unbounded_channel();
+    let (connection, _messages) = new_connection();
 
     let joined = room.join("Player 3".to_string(), None, Some(token), connection, &me);
     assert_eq!(joined, Some(3));
@@ -29,7 +29,7 @@ async fn a_seat_frees_up_when_someone_leaves() {
     let (mut room, _phones) = full_room();
     let (_commands, me) = test_me();
     room.leave(4, &me);
-    let (connection, _messages) = mpsc::unbounded_channel();
+    let (connection, _messages) = new_connection();
 
     let joined = room.join("Late".to_string(), None, None, connection, &me);
     assert!(joined.is_some());
@@ -204,8 +204,8 @@ fn new_player_is_not_ready() {
 #[test]
 fn broadcast_reaches_every_player() {
     let mut room = Room::new("KXTP".to_string());
-    let (alex_sender, mut alex_receiver) = mpsc::unbounded_channel();
-    let (sam_sender, mut sam_receiver) = mpsc::unbounded_channel();
+    let (alex_sender, mut alex_receiver) = new_connection();
+    let (sam_sender, mut sam_receiver) = new_connection();
     room.add_player("Alex".to_string(), Some("fox".to_string()), alex_sender);
     room.add_player("Sam".to_string(), None, sam_sender);
 
