@@ -104,7 +104,7 @@ impl Room {
         self.broadcast(&self.vote_message());
     }
 
-    // Everyone connected is ready and there are enough of them for some game: start the game vote
+    // Everyone connected is ready and some game fits them: start the game vote
     pub(super) fn start_vote_if_ready(&mut self, me: &WeakSender<RoomCommand>) {
         if !matches!(self.state, RoomState::Lobby) {
             return;
@@ -115,12 +115,13 @@ impl Room {
             .iter()
             .filter(|player| player.disconnected_since.is_none())
             .collect();
-        // Each game sets its own minimum, the room has none of its own
-        let enough = self
+        // The game fits everyone with a seat, as the vote shows it, and enough of them are here
+        let seated = self.players.len();
+        let a_game_fits = self
             .games
             .iter()
-            .any(|game| connected.len() >= game.min_players);
-        if !enough || !connected.iter().all(|player| player.ready) {
+            .any(|game| game.fits(seated) && connected.len() >= game.min_players);
+        if !a_game_fits || !connected.iter().all(|player| player.ready) {
             return;
         }
 

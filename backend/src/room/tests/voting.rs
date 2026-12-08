@@ -198,6 +198,49 @@ async fn disconnected_player_does_not_hold_up_the_vote() {
     assert!(matches!(room.state, RoomState::Voting { .. }));
 }
 
+// Fits 2 or 3 players only
+static SMALL_GAME: [GameInfo; 1] = [GameInfo {
+    id: "small",
+    name: "Small",
+    description: "A game for tests",
+    min_players: 2,
+    max_players: 3,
+    decks: &[],
+    create: crate::games::dummy::create,
+}];
+
+#[tokio::test]
+async fn no_vote_when_the_room_is_too_big_for_every_game() {
+    let (_commands, me) = test_me();
+    let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim", "Lee"]);
+    room.games = &SMALL_GAME;
+    for player_id in 1..=4 {
+        room.set_ready(player_id, true);
+    }
+    room.start_vote_if_ready(&me);
+    assert!(matches!(room.state, RoomState::Lobby));
+
+    // Once Lee leaves, the game fits
+    room.leave(4, &me);
+    room.start_vote_if_ready(&me);
+    assert!(matches!(room.state, RoomState::Voting { .. }));
+}
+
+#[tokio::test]
+async fn players_who_are_away_still_count_towards_the_most() {
+    let (_commands, me) = test_me();
+    let (mut room, _phones) = room_with(&["Alex", "Sam", "Kim", "Lee"]);
+    room.games = &SMALL_GAME;
+    // Lee keeps the seat, so 4 would be in the game
+    room.player_mut(4)
+        .expect("Lee is in the room")
+        .disconnected_since = Some(Instant::now());
+    for player_id in 1..=3 {
+        room.set_ready(player_id, true);
+    }
+    room.start_vote_if_ready(&me);
+    assert!(matches!(room.state, RoomState::Lobby));
+}
 // The votes in the newest vote_state this phone got
 fn latest_votes(
     messages: &mut mpsc::Receiver<ServerMessage>,
