@@ -176,6 +176,7 @@ async fn vote_starts_when_everyone_is_ready() {
 #[tokio::test]
 async fn two_players_are_not_enough() {
     let (_commands, me) = test_me();
+    // The dummy game, the only one here, needs 3
     let (mut room, _phones) = room_with(&["Alex", "Sam"]);
     room.set_ready(1, true);
     room.set_ready(2, true);

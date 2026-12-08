@@ -10,9 +10,6 @@ use super::{Room, RoomState};
 use crate::games::find_game;
 use crate::protocol::ServerMessage;
 
-// The game vote needs at least this many players
-const MIN_PLAYERS_TO_VOTE: usize = 3;
-
 // How long players have to vote
 pub(super) const VOTE_DURATION: Duration = Duration::from_secs(30);
 
@@ -107,7 +104,7 @@ impl Room {
         self.broadcast(&self.vote_message());
     }
 
-    // Everyone connected is ready and there are enough of them: start the game vote
+    // Everyone connected is ready and there are enough of them for some game: start the game vote
     pub(super) fn start_vote_if_ready(&mut self, me: &WeakSender<RoomCommand>) {
         if !matches!(self.state, RoomState::Lobby) {
             return;
@@ -118,7 +115,12 @@ impl Room {
             .iter()
             .filter(|player| player.disconnected_since.is_none())
             .collect();
-        if connected.len() < MIN_PLAYERS_TO_VOTE || !connected.iter().all(|player| player.ready) {
+        // Each game sets its own minimum, the room has none of its own
+        let enough = self
+            .games
+            .iter()
+            .any(|game| connected.len() >= game.min_players);
+        if !enough || !connected.iter().all(|player| player.ready) {
             return;
         }
 
