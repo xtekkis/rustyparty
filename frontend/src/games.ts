@@ -8,11 +8,12 @@ type Of<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>
 // Each game's own look on its card, by game id
 export const WORLDS: Record<string, World> = { bad_takes: 'bad-takes' }
 
-// Why a game can't be picked with this many players, or undefined when it can
+// Why a game can't be picked with this many players, or undefined when it can. The card shows it
+// after the game's name: "Bad Takes: needs 3+ players"
 export function unavailableReason(option: VoteOption, players: number): string | undefined {
   if (option.available) return undefined
-  if (players < option.min_players) return `needs at least ${option.min_players} players`
-  return `takes up to ${option.max_players} players`
+  if (players < option.min_players) return `needs ${option.min_players}+ players`
+  return `up to ${option.max_players} players`
 }
 
 // Every game, or every deck of the winning game, in a vote, with the avatars of who voted for it
