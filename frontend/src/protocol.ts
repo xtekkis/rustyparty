@@ -63,6 +63,8 @@ export type ServerMessage =
       phase: RoomPhase
       // The running game's id, while the room is in a game or showing its results
       game: string | null
+      // False when no game fits the players here, so Ready can say why no vote starts
+      game_fits: boolean
     }
   // votes: game or deck id to the ids of the players who voted for it. deck_for: the game whose
   // deck is being picked, null in the game vote

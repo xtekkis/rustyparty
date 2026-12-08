@@ -347,6 +347,7 @@ impl Room {
             settings: self.settings,
             phase,
             game,
+            game_fits: self.a_game_fits(),
         }
     }
 

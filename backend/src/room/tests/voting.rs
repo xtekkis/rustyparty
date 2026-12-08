@@ -184,6 +184,18 @@ async fn two_players_are_not_enough() {
     assert!(matches!(room.state, RoomState::Lobby));
 }
 
+#[test]
+fn the_lobby_says_whether_a_game_fits() {
+    let game_fits = |room: &Room| match room.lobby_message() {
+        ServerMessage::Lobby { game_fits, .. } => game_fits,
+        _ => unreachable!("lobby_message makes a lobby message"),
+    };
+    // The dummy game, the only one here, needs 3
+    let (mut room, _phones) = room_with(&["Alex", "Sam"]);
+    assert!(!game_fits(&room));
+    room.add_player("Kim".to_string(), None, test_sender());
+    assert!(game_fits(&room));
+}
 #[tokio::test]
 async fn disconnected_player_does_not_hold_up_the_vote() {
     let (_commands, me) = test_me();

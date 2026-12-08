@@ -97,6 +97,8 @@ export interface LobbyScreenProps {
   onKick?: (id: string) => void;
   onBan?: (id: string) => void;
   onToggleReady: () => void;
+  /** Added in rustyparty: a line under Ready, such as why no vote starts. */
+  readyNote?: string;
   onCopy: () => void;
   onShare?: () => void;
   /** Added in rustyparty: makes the QR code a button, for showing it big. */
@@ -107,7 +109,7 @@ export interface LobbyScreenProps {
   onLeaveConfirmed?: () => void;
   onLeaveCancelled?: () => void;
 }
-export function LobbyScreen({ code, qr, players, meId, ready, pointsToWin, onPointsToWin, onKick, onBan, onToggleReady, onCopy, onShare, onShowQr, confirmingLeave, onLeave, onLeaveConfirmed, onLeaveCancelled }: LobbyScreenProps) {
+export function LobbyScreen({ code, qr, players, meId, ready, pointsToWin, onPointsToWin, onKick, onBan, onToggleReady, readyNote, onCopy, onShare, onShowQr, confirmingLeave, onLeave, onLeaveConfirmed, onLeaveCancelled }: LobbyScreenProps) {
   const isHost = pointsToWin !== undefined;
   // Leaving is rare and hard to undo, so it sits on its own, away from Ready
   const leaveRow = onLeave ? (
@@ -116,7 +118,7 @@ export function LobbyScreen({ code, qr, players, meId, ready, pointsToWin, onPoi
   return (
     <Screen
       glance={<>{leaveRow}<div className={styles.lobbyHead}><RoomCode code={code} /><QrFrame onClick={onShowQr}>{qr}</QrFrame></div>{isHost ? <PointsStepper value={pointsToWin} onChange={onPointsToWin ?? (() => {})} /> : null}</>}
-      thumb={<><PlayerList players={players} moderatorId={isHost ? meId : undefined} onKick={onKick} onBan={onBan} /><ReadyRow ready={ready} onToggleReady={onToggleReady} onCopy={onCopy} onShare={onShare} /></>} />
+      thumb={<><PlayerList players={players} moderatorId={isHost ? meId : undefined} onKick={onKick} onBan={onBan} /><ReadyRow ready={ready} onToggleReady={onToggleReady} note={readyNote} onCopy={onCopy} onShare={onShare} /></>} />
   );
 }
 

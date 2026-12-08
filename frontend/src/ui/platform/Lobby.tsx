@@ -78,12 +78,14 @@ export interface ReadyRowProps {
   onCopy: () => void;
   /** Leave out on phones without a share menu. Ready grows to fill the space. */
   onShare?: () => void;
+  /** Added in rustyparty: a line under Ready in place of Tap to undo, such as why no vote starts. */
+  note?: string;
 }
 /** Ready with the invite actions beside it, in thumb reach. */
-export function ReadyRow({ ready, onToggleReady, onCopy, onShare }: ReadyRowProps) {
+export function ReadyRow({ ready, onToggleReady, onCopy, onShare, note }: ReadyRowProps) {
   return (
     <div className={`${styles.readyRow} ${onShare ? '' : styles.noShare}`}>
-      <Button variant={ready ? 'success' : 'primary'} aria-pressed={ready} sublabel={ready ? 'Tap to undo' : undefined} onClick={onToggleReady}>Ready</Button>
+      <Button variant={ready ? 'success' : 'primary'} aria-pressed={ready} sublabel={note ?? (ready ? 'Tap to undo' : undefined)} onClick={onToggleReady}>Ready</Button>
       <ActionTile icon="copy" label="Copy" aria-label="Copy invite link" onClick={onCopy} />
       {onShare ? <ActionTile icon="share" label="Share" aria-label="Share invite link" onClick={onShare} /> : null}
     </div>

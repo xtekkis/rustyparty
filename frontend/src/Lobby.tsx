@@ -54,6 +54,9 @@ export function Lobby({ code, server, onLeft }: LobbyProps) {
   const me = lobby.players.find((player) => player.id === welcome.player_id)
   const ready = me?.ready ?? false
   const isHost = lobby.host === welcome.player_id
+  // The vote needs a game that fits the players who are here
+  const here = lobby.players.filter((player) => player.connected).length
+  const readyNote = lobby.game_fits ? undefined : `No game fits ${here} player${here === 1 ? '' : 's'} yet`
 
   return (
     <>
@@ -65,6 +68,7 @@ export function Lobby({ code, server, onLeft }: LobbyProps) {
         ready={ready}
         // The button changes when the server's lobby message says so, not before
         onToggleReady={() => server.send({ type: 'ready', ready: !ready })}
+        readyNote={readyNote}
         onCopy={invite.copy}
         onShare={invite.share}
         onShowQr={invite.open}

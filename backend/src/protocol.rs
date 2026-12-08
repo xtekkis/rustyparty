@@ -104,6 +104,8 @@ pub enum ServerMessage {
         phase: RoomPhase,
         // The running game's id, while the room is in a game or showing its results
         game: Option<&'static str>,
+        // False when no game fits the players here, so Ready can say why no vote starts
+        game_fits: bool,
     },
     VoteState {
         options: Vec<VoteOption>,

@@ -110,18 +110,12 @@ impl Room {
             return;
         }
         // Players in their grace period don't hold up the others
-        let connected: Vec<_> = self
+        let everyone_ready = self
             .players
             .iter()
             .filter(|player| player.disconnected_since.is_none())
-            .collect();
-        // The game fits everyone with a seat, as the vote shows it, and enough of them are here
-        let seated = self.players.len();
-        let a_game_fits = self
-            .games
-            .iter()
-            .any(|game| game.fits(seated) && connected.len() >= game.min_players);
-        if !a_game_fits || !connected.iter().all(|player| player.ready) {
+            .all(|player| player.ready);
+        if !everyone_ready || !self.a_game_fits() {
             return;
         }
 
@@ -129,6 +123,19 @@ impl Room {
         tracing::info!("Voting started in room {}", self.code);
         // The new phase, then the vote itself
         self.broadcast_players();
+    }
+
+    // Some game fits everyone with a seat, as the vote shows it, and enough of them are here
+    pub(super) fn a_game_fits(&self) -> bool {
+        let seated = self.players.len();
+        let here = self
+            .players
+            .iter()
+            .filter(|player| player.disconnected_since.is_none())
+            .count();
+        self.games
+            .iter()
+            .any(|game| game.fits(seated) && here >= game.min_players)
     }
 
     // The game won and has more than one deck: everyone picks the deck the same way
