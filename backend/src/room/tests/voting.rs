@@ -432,3 +432,59 @@ fn vote_marks_games_that_dont_fit() {
         .collect();
     assert_eq!(available, [("small", true), ("big", false)]);
 }
+
+// One game anyone can play alone, one that needs company
+static SOLO_AND_GROUP: [GameInfo; 2] = [
+    GameInfo {
+        id: "solo",
+        name: "Solo",
+        description: "A game for tests",
+        min_players: 1,
+        max_players: 10,
+        decks: &[],
+        create: crate::games::dummy::create,
+    },
+    GameInfo {
+        id: "group",
+        name: "Group",
+        description: "Another game for tests",
+        min_players: 3,
+        max_players: 10,
+        decks: &[],
+        create: crate::games::dummy::create,
+    },
+];
+
+#[tokio::test]
+async fn one_player_can_vote_and_play_alone() {
+    let (_commands, me) = test_me();
+    let (mut room, mut phones) = room_with(&["Alex"]);
+    room.games = &SOLO_AND_GROUP;
+    room.set_ready(1, true);
+    room.start_vote_if_ready(&me);
+    assert!(matches!(room.state, RoomState::Voting { .. }));
+
+    // Only the solo game can be picked
+    let ServerMessage::VoteState { options, .. } = room.vote_message() else {
+        panic!("expected a vote message");
+    };
+    let available: Vec<(&str, bool)> = options
+        .iter()
+        .map(|option| (option.id, option.available))
+        .collect();
+    assert_eq!(available, [("solo", true), ("group", false)]);
+    drain(&mut phones[0]);
+    room.vote(1, "group");
+    assert_eq!(error_code(phones[0].try_recv().ok()), "game_not_available");
+
+    // Alex's vote is everyone's, so the game starts at once
+    room.vote(1, "solo");
+    room.end_vote_if_everyone_voted(&me);
+    assert!(matches!(
+        room.state,
+        RoomState::InGame {
+            game_id: "solo",
+            ..
+        }
+    ));
+}
