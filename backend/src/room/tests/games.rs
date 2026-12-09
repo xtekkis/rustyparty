@@ -89,6 +89,54 @@ async fn the_phase_follows_the_game_to_the_results_and_back() {
     assert_eq!(last_phase(&mut phones[0]), Some(RoomPhase::Lobby));
 }
 
+// A dummy game whose results stay twice the usual time
+fn create_with_long_results(_settings: &RoomSettings, _deck: Option<&str>) -> Box<dyn Game> {
+    Box::new(DummyGame::with_results_for(RESULTS_DURATION * 2))
+}
+static LONG_RESULTS: GameInfo = GameInfo {
+    id: "dummy",
+    name: "Dummy",
+    description: "A game for tests",
+    min_players: 3,
+    max_players: 10,
+    decks: &[],
+    create: create_with_long_results,
+};
+
+#[tokio::test(start_paused = true)]
+async fn results_last_the_games_own_time() {
+    let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
+    let (commands, mut reminders) = mpsc::channel(8);
+    let me = commands.downgrade();
+    room.start_game(&LONG_RESULTS, None, &me);
+    for _ in 0..3 {
+        room.game_action(1, json!({ "kind": "press" }), &me);
+    }
+    room.finish_game_if_over(&me);
+
+    // Everyone is told how long they have
+    let ends_in = drain(&mut phones[0])
+        .into_iter()
+        .find_map(|message| match message {
+            ServerMessage::Results { ends_in } => Some(ends_in),
+            _ => None,
+        });
+    assert_eq!(ends_in, Some(RESULTS_DURATION.as_secs() * 2));
+
+    // Still showing once the usual time is up
+    tokio::time::sleep(RESULTS_DURATION + Duration::from_secs(1)).await;
+    while let Ok(reminder) = reminders.try_recv() {
+        room.handle(reminder, &me);
+    }
+    assert!(matches!(room.state, RoomState::Results { .. }));
+
+    // Back to the lobby once the game's own time is up
+    tokio::time::sleep(RESULTS_DURATION).await;
+    while let Ok(reminder) = reminders.try_recv() {
+        room.handle(reminder, &me);
+    }
+    assert!(matches!(room.state, RoomState::Lobby));
+}
 // The game id in the last lobby message this phone got
 fn last_game_id(phone: &mut mpsc::Receiver<ServerMessage>) -> Option<Option<&'static str>> {
     drain(phone)

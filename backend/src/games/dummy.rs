@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use super::{Game, GameCtx, GameError, GameInfo, PlayerId, TimerId};
+use super::{Game, GameCtx, GameError, GameInfo, PlayerId, RESULTS_DURATION, TimerId};
 use crate::protocol::RoomSettings;
 
 // First to press this many times wins
@@ -35,6 +35,18 @@ pub struct DummyGame {
     presses: HashMap<PlayerId, u32>,
     finished: bool,
     winner: Option<PlayerId>,
+    // How long its results stay, when a test wants other than the usual
+    results_for: Option<Duration>,
+}
+
+impl DummyGame {
+    // A dummy game whose results stay this long
+    pub fn with_results_for(duration: Duration) -> DummyGame {
+        DummyGame {
+            results_for: Some(duration),
+            ..DummyGame::default()
+        }
+    }
 }
 
 impl Game for DummyGame {
@@ -114,6 +126,10 @@ impl Game for DummyGame {
 
     fn winners(&self) -> Vec<PlayerId> {
         self.winner.into_iter().collect()
+    }
+
+    fn results_duration(&self) -> Duration {
+        self.results_for.unwrap_or(RESULTS_DURATION)
     }
 }
 
