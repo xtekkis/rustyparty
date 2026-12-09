@@ -9,9 +9,6 @@ use super::{Room, RoomState, seconds_until};
 use crate::games::{Game, GameCtx, GameInfo};
 use crate::protocol::ServerMessage;
 
-// How long the final scores stay on screen
-pub(super) const RESULTS_DURATION: Duration = Duration::from_secs(10);
-
 // The words players can react with
 pub const REACTIONS: &[&str] = &["ha", "oof", "yes", "ew", "wow"];
 
@@ -204,6 +201,7 @@ impl Room {
         }
 
         let (number, game_id) = (*number, *game_id);
+        let results_for = game.results_duration();
         // A winner who has already left isn't in the room to count it
         for winner in game.winners() {
             if let Some(player) = self.player_mut(winner) {
@@ -214,8 +212,8 @@ impl Room {
         tracing::info!("Game {number} finished in room {}", self.code);
         self.broadcast(&self.lobby_message());
         self.broadcast(&ServerMessage::Results {
-            ends_in: RESULTS_DURATION.as_secs(),
+            ends_in: results_for.as_secs(),
         });
-        remind(me, RESULTS_DURATION, RoomCommand::ResultsOver { number });
+        remind(me, results_for, RoomCommand::ResultsOver { number });
     }
 }

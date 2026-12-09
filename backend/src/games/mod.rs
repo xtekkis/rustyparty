@@ -18,6 +18,9 @@ use serde_json::Value;
 
 use crate::protocol::RoomSettings;
 
+// How long a game's final scores stay on screen, unless it says otherwise
+pub const RESULTS_DURATION: Duration = Duration::from_secs(10);
+
 pub type PlayerId = u32;
 pub type TimerId = u32;
 
@@ -98,6 +101,11 @@ pub trait Game: Send {
     // Whether this player may send a reaction right now. Games without reactions say no
     fn accepts_reaction(&self, _player: PlayerId) -> bool {
         false
+    }
+
+    // How long the final scores stay before the room goes back to the lobby
+    fn results_duration(&self) -> Duration {
+        RESULTS_DURATION
     }
 }
 

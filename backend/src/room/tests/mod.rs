@@ -1,6 +1,6 @@
 // Room tests, one file per part of a room's life. The helpers they share are here
 use super::actor::*;
-use super::in_game::{REACTION_GAP, RESULTS_DURATION};
+use super::in_game::REACTION_GAP;
 use super::vote::VOTE_DURATION;
 use super::*;
 use crate::games::bad_takes::{
@@ -8,7 +8,7 @@ use crate::games::bad_takes::{
     REVEAL_DURATION, answer_ids, deck,
 };
 use crate::games::dummy::{DUMMY_INFO, DummyGame};
-use crate::games::{Game, GameCtx, GameInfo};
+use crate::games::{Game, GameCtx, GameInfo, RESULTS_DURATION};
 use crate::protocol::{RoomPhase, RoomSettings};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
