@@ -488,3 +488,96 @@ async fn one_player_can_vote_and_play_alone() {
         }
     ));
 }
+
+// One game for 2 or more, like Dead Man's Hand, one for 3 or more, like Bad Takes
+static PAIR_AND_GROUP: [GameInfo; 2] = [
+    GameInfo {
+        id: "pair",
+        name: "Pair",
+        description: "A game for tests",
+        min_players: 2,
+        max_players: 10,
+        decks: &[],
+        create: crate::games::dummy::create,
+    },
+    GameInfo {
+        id: "group",
+        name: "Group",
+        description: "Another game for tests",
+        min_players: 3,
+        max_players: 10,
+        decks: &[],
+        create: crate::games::dummy::create,
+    },
+];
+
+#[tokio::test]
+async fn two_players_can_vote_for_a_game_for_two() {
+    let (_commands, me) = test_me();
+    let (mut room, mut phones) = room_with(&["Alex"]);
+    room.games = &PAIR_AND_GROUP;
+    room.set_ready(1, true);
+    room.start_vote_if_ready(&me);
+    assert!(matches!(room.state, RoomState::Lobby), "no game fits 1");
+
+    room.add_player("Sam".to_string(), None, test_sender());
+    room.set_ready(2, true);
+    room.start_vote_if_ready(&me);
+    assert!(matches!(room.state, RoomState::Voting { .. }));
+    let ServerMessage::VoteState { options, .. } = room.vote_message() else {
+        panic!("expected a vote message");
+    };
+    let available: Vec<(&str, bool)> = options
+        .iter()
+        .map(|option| (option.id, option.available))
+        .collect();
+    assert_eq!(available, [("pair", true), ("group", false)]);
+    drain(&mut phones[0]);
+    room.vote(1, "group");
+    assert_eq!(error_code(phones[0].try_recv().ok()), "game_not_available");
+
+    room.vote(1, "pair");
+    room.vote(2, "pair");
+    room.end_vote_if_everyone_voted(&me);
+    assert!(matches!(
+        room.state,
+        RoomState::InGame {
+            game_id: "pair",
+            ..
+        }
+    ));
+}
+
+#[tokio::test]
+async fn two_ready_players_get_no_vote_when_no_game_fits() {
+    // The server's own games: Bad Takes needs 3
+    let (room, _rooms) = spawn_room();
+    let mut phones = Vec::new();
+    for nickname in ["Alex", "Sam"] {
+        let (player_id, messages) = join(&room, nickname, None).await;
+        phones.push(messages);
+        room.send(RoomCommand::Ready {
+            player_id: player_id.unwrap(),
+            ready: true,
+        })
+        .await;
+    }
+    // Ask something so every command above has been handled
+    player_count(&room).await;
+    for phone in &mut phones {
+        let messages = drain(phone);
+        assert!(
+            !messages
+                .iter()
+                .any(|message| matches!(message, ServerMessage::VoteState { .. })),
+            "no vote starts"
+        );
+        let game_fits = messages.iter().rev().find_map(|message| match message {
+            ServerMessage::Lobby {
+                game_fits, phase, ..
+            } => Some((*game_fits, *phase)),
+            _ => None,
+        });
+        assert_eq!(game_fits, Some((false, RoomPhase::Lobby)));
+    }
+}
