@@ -218,6 +218,7 @@ static SMALL_GAME: [GameInfo; 1] = [GameInfo {
     min_players: 2,
     max_players: 3,
     decks: &[],
+    settings: &[],
     create: crate::games::dummy::create,
 }];
 
@@ -336,6 +337,7 @@ static TWO_GAMES: [GameInfo; 2] = [
         min_players: 3,
         max_players: 10,
         decks: &[],
+        settings: &[],
         create: crate::games::dummy::create,
     },
     GameInfo {
@@ -345,6 +347,7 @@ static TWO_GAMES: [GameInfo; 2] = [
         min_players: 3,
         max_players: 10,
         decks: &[],
+        settings: &[],
         create: crate::games::dummy::create,
     },
 ];
@@ -405,6 +408,7 @@ fn vote_marks_games_that_dont_fit() {
             min_players: 3,
             max_players: 4,
             decks: &[],
+            settings: &[],
             create: crate::games::dummy::create,
         },
         GameInfo {
@@ -414,6 +418,7 @@ fn vote_marks_games_that_dont_fit() {
             min_players: 5,
             max_players: 8,
             decks: &[],
+            settings: &[],
             create: crate::games::dummy::create,
         },
     ];
@@ -442,6 +447,7 @@ static SOLO_AND_GROUP: [GameInfo; 2] = [
         min_players: 1,
         max_players: 10,
         decks: &[],
+        settings: &[],
         create: crate::games::dummy::create,
     },
     GameInfo {
@@ -451,6 +457,7 @@ static SOLO_AND_GROUP: [GameInfo; 2] = [
         min_players: 3,
         max_players: 10,
         decks: &[],
+        settings: &[],
         create: crate::games::dummy::create,
     },
 ];
@@ -498,6 +505,7 @@ static PAIR_AND_GROUP: [GameInfo; 2] = [
         min_players: 2,
         max_players: 10,
         decks: &[],
+        settings: &[],
         create: crate::games::dummy::create,
     },
     GameInfo {
@@ -507,6 +515,7 @@ static PAIR_AND_GROUP: [GameInfo; 2] = [
         min_players: 3,
         max_players: 10,
         decks: &[],
+        settings: &[],
         create: crate::games::dummy::create,
     },
 ];

@@ -100,6 +100,7 @@ static LONG_RESULTS: GameInfo = GameInfo {
     min_players: 3,
     max_players: 10,
     decks: &[],
+    settings: &[],
     create: create_with_long_results,
 };
 

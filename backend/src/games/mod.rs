@@ -14,6 +14,7 @@ pub mod dummy;
 use std::sync::LazyLock;
 use std::time::Duration;
 
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::protocol::RoomSettings;
@@ -119,6 +120,8 @@ pub struct GameInfo {
     // The sets of cards players vote between once this game wins. With fewer than two there's
     // no deck vote
     pub decks: &'static [DeckInfo],
+    // What the host can change for this game, in the lobby's settings sheet
+    pub settings: &'static [SettingInfo],
     // Makes a fresh game when this one wins the vote, with the deck that won the deck vote
     pub create: fn(&RoomSettings, Option<&str>) -> Box<dyn Game>,
 }
@@ -130,6 +133,40 @@ pub struct DeckInfo {
     pub description: &'static str,
     // Fine for kids, so its card can say so
     pub family_friendly: bool,
+}
+
+// A setting the host can change for one game, as the settings sheet shows it
+#[derive(Debug, PartialEq, Serialize)]
+pub struct SettingInfo {
+    pub id: &'static str,
+    pub name: &'static str,
+    // A short line under the name
+    pub description: &'static str,
+    pub kind: SettingKind,
+}
+
+// What a setting's values can be
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum SettingKind {
+    // A whole number from min to max, like points to win
+    Number {
+        min: u8,
+        max: u8,
+        default: u8,
+    },
+    // One of a few named choices, like a game's length
+    Choice {
+        choices: &'static [Choice],
+        default: &'static str,
+    },
+}
+
+// One of a setting's choices
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Choice {
+    pub id: &'static str,
+    pub name: &'static str,
 }
 
 impl GameInfo {
@@ -176,6 +213,7 @@ mod tests {
             min_players,
             max_players,
             decks: &[],
+            settings: &[],
             create: |_, _| unreachable!("not started in these tests"),
         }
     }
@@ -187,6 +225,47 @@ mod tests {
         assert!(game.fits(3));
         assert!(game.fits(10));
         assert!(!game.fits(11));
+    }
+
+    #[test]
+    fn settings_reach_the_phone_as_the_sheet_needs_them() {
+        let settings = serde_json::to_value(bad_takes::info().settings).unwrap();
+        assert_eq!(
+            settings,
+            json!([{
+                "id": "points_to_win",
+                "name": "Points to win",
+                "description": "The first to this many points wins the game",
+                "kind": { "type": "number", "min": 3, "max": 15, "default": 7 },
+            }])
+        );
+
+        let length = SettingInfo {
+            id: "length",
+            name: "Game length",
+            description: "A test choice",
+            kind: SettingKind::Choice {
+                choices: &[
+                    Choice {
+                        id: "short",
+                        name: "Short",
+                    },
+                    Choice {
+                        id: "long",
+                        name: "Long",
+                    },
+                ],
+                default: "short",
+            },
+        };
+        assert_eq!(
+            serde_json::to_value(&length).unwrap()["kind"],
+            json!({
+                "type": "choice",
+                "choices": [{ "id": "short", "name": "Short" }, { "id": "long", "name": "Long" }],
+                "default": "short",
+            })
+        );
     }
 
     #[test]

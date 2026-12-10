@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
+use crate::games::bad_takes::{POINTS_TO_WIN_DEFAULT, POINTS_TO_WIN_MAX, POINTS_TO_WIN_MIN};
 use crate::games::{GAMES, Game, GameInfo, find_game};
 use crate::protocol::{LobbyPlayer, RoomPhase, RoomSettings, ServerMessage, VoteOption};
 use actor::{Connection, send};
@@ -31,10 +32,6 @@ pub const MAX_ROOM_PLAYERS: usize = 10;
 pub const DISCONNECT_GRACE: Duration = Duration::from_secs(90);
 // How long a disconnected host keeps the host role. Shorter, so the room isn't left without one
 pub const HOST_AWAY_GRACE: Duration = Duration::from_secs(30);
-
-const POINTS_TO_WIN_DEFAULT: u8 = 7;
-const POINTS_TO_WIN_MIN: u8 = 3;
-const POINTS_TO_WIN_MAX: u8 = 15;
 
 pub fn is_valid_points_to_win(points: u8) -> bool {
     (POINTS_TO_WIN_MIN..=POINTS_TO_WIN_MAX).contains(&points)

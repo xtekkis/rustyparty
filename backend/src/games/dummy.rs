@@ -22,6 +22,7 @@ pub static DUMMY_INFO: GameInfo = GameInfo {
     min_players: MIN_PLAYERS,
     max_players: 10,
     decks: &[],
+    settings: &[],
     create,
 };
 
