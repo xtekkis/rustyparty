@@ -95,6 +95,32 @@ fn the_lobby_shows_each_games_settings() {
 }
 
 #[test]
+fn the_host_changes_a_games_setting() {
+    let mut room = Room::new("KXTP".to_string());
+    let (connection, mut phone) = new_connection();
+    let alex = room.add_player("Alex".to_string(), None, connection).id;
+    room.set_game_setting(
+        alex,
+        "bad_takes",
+        "points_to_win",
+        &SettingInput::Number(10),
+    );
+
+    let game_settings = drain(&mut phone)
+        .into_iter()
+        .rev()
+        .find_map(|message| match message {
+            ServerMessage::Lobby { game_settings, .. } => Some(game_settings),
+            _ => None,
+        })
+        .expect("everyone gets the new settings");
+    assert_eq!(
+        game_settings["bad_takes"]["points_to_win"],
+        SettingValue::Number(10)
+    );
+}
+
+#[test]
 fn points_to_win_starts_at_7() {
     let room = Room::new("KXTP".to_string());
     assert_eq!(room.settings.points_to_win, 7);

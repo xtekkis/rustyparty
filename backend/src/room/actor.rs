@@ -8,7 +8,7 @@ use tokio::time::Instant;
 
 use super::{Room, RoomState};
 use crate::games::{GameCtx, TimerId};
-use crate::protocol::ServerMessage;
+use crate::protocol::{ServerMessage, SettingInput};
 use serde_json::Value;
 
 // How many commands can wait for a room before senders have to wait
@@ -88,6 +88,12 @@ pub enum RoomCommand {
     SetPointsToWin {
         player_id: u32,
         points_to_win: u8,
+    },
+    SetGameSetting {
+        player_id: u32,
+        game: String,
+        setting: String,
+        value: SettingInput,
     },
     // Kick or ban another player
     Remove {
@@ -217,6 +223,12 @@ impl Room {
                 player_id,
                 points_to_win,
             } => self.set_points_to_win(player_id, points_to_win),
+            RoomCommand::SetGameSetting {
+                player_id,
+                game,
+                setting,
+                value,
+            } => self.set_game_setting(player_id, &game, &setting, &value),
             RoomCommand::Remove {
                 player_id,
                 target_id,

@@ -18,7 +18,7 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::protocol::RoomSettings;
+use crate::protocol::{RoomSettings, SettingInput};
 
 // How long a game's final scores stay on screen, unless it says otherwise
 pub const RESULTS_DURATION: Duration = Duration::from_secs(10);
@@ -171,6 +171,22 @@ pub struct Choice {
 }
 
 impl SettingKind {
+    // The value as the setting keeps it, or none if the setting can't take it
+    pub fn accept(&self, input: &SettingInput) -> Option<SettingValue> {
+        match (self, input) {
+            (SettingKind::Number { min, max, .. }, SettingInput::Number(number))
+                if (*min..=*max).contains(number) =>
+            {
+                Some(SettingValue::Number(*number))
+            }
+            (SettingKind::Choice { choices, .. }, SettingInput::Choice(id)) => choices
+                .iter()
+                .find(|choice| choice.id == id)
+                .map(|choice| SettingValue::Choice(choice.id)),
+            _ => None,
+        }
+    }
+
     // What the setting is until the host changes it
     pub fn default_value(&self) -> SettingValue {
         match self {

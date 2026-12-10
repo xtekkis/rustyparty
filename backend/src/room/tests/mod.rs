@@ -9,7 +9,7 @@ use crate::games::bad_takes::{
 };
 use crate::games::dummy::{DUMMY_INFO, DummyGame};
 use crate::games::{Game, GameCtx, GameInfo, RESULTS_DURATION};
-use crate::protocol::{RoomPhase, RoomSettings};
+use crate::protocol::{RoomPhase, RoomSettings, SettingInput};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use serde_json::{Value, json};

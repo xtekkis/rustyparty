@@ -11,6 +11,8 @@ export type ClientMessage =
   // One of the five reaction words, while the game takes them
   | { type: 'react'; reaction: 'ha' | 'oof' | 'yes' | 'ew' | 'wow' }
   | { type: 'room_settings'; points_to_win: number }
+  // The host changes one of a game's settings: a number, or the id of a choice
+  | { type: 'game_setting'; game: string; setting: string; value: number | string }
   | { type: 'game_action'; action: unknown }
   | { type: 'kick'; player_id: number }
   | { type: 'ban'; player_id: number }

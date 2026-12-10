@@ -7,7 +7,8 @@ use super::{
     DISCONNECT_GRACE, HOST_AWAY_GRACE, MAX_ROOM_PLAYERS, Room, RoomState, clean_nickname,
     is_valid_points_to_win,
 };
-use crate::protocol::ServerMessage;
+use crate::games::find_game;
+use crate::protocol::{ServerMessage, SettingInput};
 
 impl Room {
     // Add a new player, or give a returning player their seat back
@@ -128,6 +129,55 @@ impl Room {
             return;
         }
         self.settings.points_to_win = points_to_win;
+        self.broadcast(&self.lobby_message());
+    }
+
+    // The host changes one of a game's settings, in the lobby
+    pub(super) fn set_game_setting(
+        &mut self,
+        player_id: u32,
+        game_id: &str,
+        setting_id: &str,
+        input: &SettingInput,
+    ) {
+        if self.host != Some(player_id) {
+            self.send_error(player_id, "not_host", "Only the host can do that");
+            return;
+        }
+        if !matches!(self.state, RoomState::Lobby) {
+            self.send_error(
+                player_id,
+                "not_in_lobby",
+                "That can only be changed in the lobby",
+            );
+            return;
+        }
+        let Some(game) = find_game(self.games, game_id) else {
+            self.send_error(player_id, "unknown_game", "That game doesn't exist");
+            return;
+        };
+        let Some(setting) = game
+            .settings
+            .iter()
+            .find(|setting| setting.id == setting_id)
+        else {
+            self.send_error(
+                player_id,
+                "unknown_setting",
+                "That game has no such setting",
+            );
+            return;
+        };
+        let Some(value) = setting.kind.accept(input) else {
+            self.send_error(
+                player_id,
+                "invalid_setting",
+                "That setting can't be changed to that",
+            );
+            return;
+        };
+        // Kept under the game's own ids, not the strings the phone sent
+        self.changed_settings.insert((game.id, setting.id), value);
         self.broadcast(&self.lobby_message());
     }
 

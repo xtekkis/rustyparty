@@ -34,6 +34,12 @@ pub enum ClientMessage {
     RoomSettings {
         points_to_win: u8,
     },
+    // The host changes one of a game's settings
+    GameSetting {
+        game: String,
+        setting: String,
+        value: SettingInput,
+    },
     GameAction {
         action: serde_json::Value,
     },
@@ -78,6 +84,14 @@ pub struct VoteOption {
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct RoomSettings {
     pub points_to_win: u8,
+}
+
+// A setting's new value from the host's phone: a number, or the id of a choice
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum SettingInput {
+    Number(u8),
+    Choice(String),
 }
 
 // Which part of its cycle a room is in

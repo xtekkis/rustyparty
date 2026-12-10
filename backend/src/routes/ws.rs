@@ -212,6 +212,16 @@ async fn handle_text(
                     player_id,
                     points_to_win,
                 },
+                ClientMessage::GameSetting {
+                    game,
+                    setting,
+                    value,
+                } => RoomCommand::SetGameSetting {
+                    player_id,
+                    game,
+                    setting,
+                    value,
+                },
                 ClientMessage::Kick {
                     player_id: target_id,
                 } => RoomCommand::Remove {
