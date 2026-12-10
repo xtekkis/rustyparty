@@ -65,6 +65,8 @@ export type ServerMessage =
       game: string | null
       // False when no game fits the players here, so Ready can say why no vote starts
       game_fits: boolean
+      // Each game's settings as the host left them, by game id then setting id: a number, or a choice's id
+      game_settings: Record<string, Record<string, number | string>>
     }
   // votes: game or deck id to the ids of the players who voted for it. deck_for: the game whose
   // deck is being picked, null in the game vote

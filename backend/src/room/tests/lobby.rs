@@ -70,6 +70,31 @@ fn lobby_shows_ready_state() {
 }
 
 #[test]
+fn the_lobby_shows_each_games_settings() {
+    let mut room = Room::new("KXTP".to_string());
+    let settings = |room: &Room| match room.lobby_message() {
+        ServerMessage::Lobby { game_settings, .. } => serde_json::to_value(game_settings).unwrap(),
+        _ => unreachable!("lobby_message makes a lobby message"),
+    };
+    // Until the host changes something, every setting is its game's default
+    assert_eq!(
+        settings(&room),
+        json!({ "bad_takes": { "points_to_win": 7 } })
+    );
+
+    room.changed_settings
+        .insert(("bad_takes", "points_to_win"), SettingValue::Number(10));
+    assert_eq!(
+        settings(&room),
+        json!({ "bad_takes": { "points_to_win": 10 } })
+    );
+
+    // Games without settings are left out
+    room.games = std::slice::from_ref(&DUMMY_INFO);
+    assert_eq!(settings(&room), json!({}));
+}
+
+#[test]
 fn points_to_win_starts_at_7() {
     let room = Room::new("KXTP".to_string());
     assert_eq!(room.settings.points_to_win, 7);

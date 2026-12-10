@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::games::GameSettings;
+
 // Messages from a player's phone to the server
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -106,6 +108,8 @@ pub enum ServerMessage {
         game: Option<&'static str>,
         // False when no game fits the players here, so Ready can say why no vote starts
         game_fits: bool,
+        // Each game's settings as the host left them, by game id then setting id
+        game_settings: GameSettings,
     },
     VoteState {
         options: Vec<VoteOption>,

@@ -19,7 +19,7 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 use crate::games::bad_takes::{POINTS_TO_WIN_DEFAULT, POINTS_TO_WIN_MAX, POINTS_TO_WIN_MIN};
-use crate::games::{GAMES, Game, GameInfo, find_game};
+use crate::games::{GAMES, Game, GameInfo, GameSettings, SettingValue, find_game};
 use crate::protocol::{LobbyPlayer, RoomPhase, RoomSettings, ServerMessage, VoteOption};
 use actor::{Connection, send};
 pub use nickname::clean_nickname;
@@ -81,6 +81,8 @@ pub struct Room {
     pub settings: RoomSettings,
     // Games this room can vote for
     pub games: &'static [GameInfo],
+    // Settings the host changed, by game id and setting id. The rest keep their defaults
+    changed_settings: HashMap<(&'static str, &'static str), SettingValue>,
     // Tokens of banned players, they can't join this room again
     banned_tokens: HashSet<String>,
     // When the room last had nobody connected, none while someone is
@@ -99,6 +101,7 @@ impl Room {
             players: Vec::new(),
             host: None,
             games: &GAMES,
+            changed_settings: HashMap::new(),
             settings: RoomSettings {
                 points_to_win: POINTS_TO_WIN_DEFAULT,
             },
@@ -110,6 +113,28 @@ impl Room {
         }
     }
 
+    // Every game's settings, as the host left them. Games without settings are left out
+    pub fn game_settings(&self) -> GameSettings {
+        self.games
+            .iter()
+            .filter(|game| !game.settings.is_empty())
+            .map(|game| {
+                let values = game
+                    .settings
+                    .iter()
+                    .map(|setting| {
+                        let value = self
+                            .changed_settings
+                            .get(&(game.id, setting.id))
+                            .copied()
+                            .unwrap_or_else(|| setting.kind.default_value());
+                        (setting.id, value)
+                    })
+                    .collect();
+                (game.id, values)
+            })
+            .collect()
+    }
     // Who takes over as host: the earliest to join who's connected, or the earliest of all
     // if nobody is
     pub fn next_host(&self) -> Option<u32> {
@@ -345,6 +370,7 @@ impl Room {
             phase,
             game,
             game_fits: self.a_game_fits(),
+            game_settings: self.game_settings(),
         }
     }
 

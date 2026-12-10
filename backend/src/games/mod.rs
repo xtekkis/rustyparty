@@ -11,6 +11,7 @@ pub mod bad_takes;
 #[cfg(test)]
 pub mod dummy;
 
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 use std::time::Duration;
 
@@ -168,6 +169,27 @@ pub struct Choice {
     pub id: &'static str,
     pub name: &'static str,
 }
+
+impl SettingKind {
+    // What the setting is until the host changes it
+    pub fn default_value(&self) -> SettingValue {
+        match self {
+            SettingKind::Number { default, .. } => SettingValue::Number(*default),
+            SettingKind::Choice { default, .. } => SettingValue::Choice(default),
+        }
+    }
+}
+
+// A setting's value: a number, or the id of a choice
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum SettingValue {
+    Number(u8),
+    Choice(&'static str),
+}
+
+// Each game's settings by game id, then setting id
+pub type GameSettings = BTreeMap<&'static str, BTreeMap<&'static str, SettingValue>>;
 
 impl GameInfo {
     // Whether this many players can play it
