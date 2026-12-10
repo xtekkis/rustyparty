@@ -278,3 +278,132 @@ fn a_leaving_host_hands_over_to_someone_connected() {
     room.remove_player(alex);
     assert_eq!(room.host, Some(kim), "Sam's phone is down");
 }
+
+// A game with a number and a choice, so every check can be tried
+static WITH_SETTINGS: [GameInfo; 1] = [GameInfo {
+    id: "test",
+    name: "Test",
+    description: "A game for tests",
+    min_players: 2,
+    max_players: 10,
+    decks: &[],
+    settings: &[
+        SettingInfo {
+            id: "rounds",
+            name: "Rounds",
+            description: "A number for tests",
+            kind: SettingKind::Number {
+                min: 1,
+                max: 5,
+                default: 3,
+            },
+        },
+        SettingInfo {
+            id: "length",
+            name: "Length",
+            description: "A choice for tests",
+            kind: SettingKind::Choice {
+                choices: &[
+                    Choice {
+                        id: "short",
+                        name: "Short",
+                    },
+                    Choice {
+                        id: "long",
+                        name: "Long",
+                    },
+                ],
+                default: "short",
+            },
+        },
+    ],
+    create: crate::games::dummy::create,
+}];
+
+// The test game's settings as the lobby shows them
+fn test_game_settings(room: &Room) -> BTreeMap<&'static str, SettingValue> {
+    room.game_settings()["test"].clone()
+}
+
+#[test]
+fn only_the_host_changes_a_games_setting() {
+    let (mut room, mut phones) = room_with(&["Alex", "Sam"]);
+    room.games = &WITH_SETTINGS;
+    room.set_game_setting(2, "test", "rounds", &SettingInput::Number(5));
+    assert_eq!(error_code(phones[1].try_recv().ok()), "not_host");
+    assert_eq!(test_game_settings(&room)["rounds"], SettingValue::Number(3));
+    assert!(phones[0].try_recv().is_err(), "nobody else hears about it");
+}
+
+#[test]
+fn a_games_settings_only_change_in_the_lobby() {
+    let (mut room, mut phones) = room_with(&["Alex", "Sam"]);
+    room.games = &WITH_SETTINGS;
+    room.state = RoomState::Voting {
+        votes: HashMap::new(),
+        number: 1,
+        ends_at: Instant::now(),
+        deck_for: None,
+    };
+    room.set_game_setting(1, "test", "rounds", &SettingInput::Number(5));
+    assert_eq!(error_code(phones[0].try_recv().ok()), "not_in_lobby");
+    assert_eq!(test_game_settings(&room)["rounds"], SettingValue::Number(3));
+}
+
+#[test]
+fn a_games_setting_only_takes_values_it_allows() {
+    let (mut room, mut phones) = room_with(&["Alex"]);
+    room.games = &WITH_SETTINGS;
+    let refused = [
+        ("chess", "rounds", SettingInput::Number(3), "unknown_game"),
+        ("test", "colour", SettingInput::Number(3), "unknown_setting"),
+        ("test", "rounds", SettingInput::Number(0), "invalid_setting"),
+        ("test", "rounds", SettingInput::Number(6), "invalid_setting"),
+        (
+            "test",
+            "rounds",
+            SettingInput::Choice("long".to_string()),
+            "invalid_setting",
+        ),
+        (
+            "test",
+            "length",
+            SettingInput::Choice("medium".to_string()),
+            "invalid_setting",
+        ),
+        ("test", "length", SettingInput::Number(1), "invalid_setting"),
+    ];
+    for (game, setting, input, code) in refused {
+        room.set_game_setting(1, game, setting, &input);
+        assert_eq!(
+            error_code(phones[0].try_recv().ok()),
+            code,
+            "{game} {setting} {input:?}"
+        );
+    }
+    assert_eq!(
+        test_game_settings(&room),
+        BTreeMap::from([
+            ("length", SettingValue::Choice("short")),
+            ("rounds", SettingValue::Number(3)),
+        ]),
+        "nothing changed"
+    );
+
+    // The ends of a range and any of the choices are fine
+    room.set_game_setting(1, "test", "rounds", &SettingInput::Number(1));
+    room.set_game_setting(1, "test", "rounds", &SettingInput::Number(5));
+    room.set_game_setting(
+        1,
+        "test",
+        "length",
+        &SettingInput::Choice("long".to_string()),
+    );
+    assert_eq!(
+        test_game_settings(&room),
+        BTreeMap::from([
+            ("length", SettingValue::Choice("long")),
+            ("rounds", SettingValue::Number(5)),
+        ])
+    );
+}

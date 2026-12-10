@@ -8,7 +8,7 @@ use crate::games::bad_takes::{
     REVEAL_DURATION, answer_ids, deck,
 };
 use crate::games::dummy::{DUMMY_INFO, DummyGame};
-use crate::games::{Game, GameCtx, GameInfo, RESULTS_DURATION};
+use crate::games::{Choice, Game, GameCtx, GameInfo, RESULTS_DURATION, SettingInfo, SettingKind};
 use crate::protocol::{RoomPhase, RoomSettings, SettingInput};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
