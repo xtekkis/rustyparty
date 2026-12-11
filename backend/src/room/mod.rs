@@ -19,7 +19,9 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 use crate::games::bad_takes::{POINTS_TO_WIN_DEFAULT, POINTS_TO_WIN_MAX, POINTS_TO_WIN_MIN};
-use crate::games::{GAMES, Game, GameInfo, GameSettings, SettingValue, find_game};
+use crate::games::{
+    GAMES, Game, GameInfo, GameSettings, GameSettingsInfo, SettingValue, find_game,
+};
 use crate::protocol::{LobbyPlayer, RoomPhase, RoomSettings, ServerMessage, VoteOption};
 use actor::{Connection, send};
 pub use nickname::clean_nickname;
@@ -110,6 +112,26 @@ impl Room {
             next_player_id: 1,
             votes_started: 0,
             games_started: 0,
+        }
+    }
+
+    // The first message a phone gets: who it is, the token that brings it back, and what each
+    // game's settings sheet holds
+    pub fn welcome(&self, player_id: u32, token: String) -> ServerMessage {
+        let settings_info = self
+            .games
+            .iter()
+            .filter(|game| !game.settings.is_empty())
+            .map(|game| GameSettingsInfo {
+                game: game.id,
+                name: game.name,
+                settings: game.settings,
+            })
+            .collect();
+        ServerMessage::Welcome {
+            player_id,
+            token,
+            settings_info,
         }
     }
 

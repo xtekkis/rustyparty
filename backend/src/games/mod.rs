@@ -204,6 +204,14 @@ pub enum SettingValue {
     Choice(&'static str),
 }
 
+// A game's part of the settings sheet: its name and what the host can change
+#[derive(Debug, Clone, Serialize)]
+pub struct GameSettingsInfo {
+    pub game: &'static str,
+    pub name: &'static str,
+    pub settings: &'static [SettingInfo],
+}
+
 // Each game's settings by game id, then setting id
 pub type GameSettings = BTreeMap<&'static str, BTreeMap<&'static str, SettingValue>>;
 

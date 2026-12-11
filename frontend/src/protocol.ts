@@ -55,7 +55,8 @@ export type RoomPhase = 'lobby' | 'voting' | 'in_game' | 'results'
 // Messages from the server to the phone. A game's view and events are its own,
 // so they're unknown here and each game reads them with its own types
 export type ServerMessage =
-  | { type: 'welcome'; player_id: number; token: string }
+  // settings_info: what each game's part of the host's settings sheet holds. It never changes
+  | { type: 'welcome'; player_id: number; token: string; settings_info: GameSettingsInfo[] }
   // Sent again every time phase changes, so the latest lobby message says where the room is
   | {
       type: 'lobby'
@@ -103,4 +104,21 @@ export interface RoomInfo {
 export interface HttpError {
   code: string
   message: string
+}
+
+// A game's part of the host's settings sheet: its name and what can be changed
+export interface GameSettingsInfo {
+  game: string
+  name: string
+  settings: SettingInfo[]
+}
+
+// One setting: a whole number from min to max, or one of a few named choices
+export interface SettingInfo {
+  id: string
+  name: string
+  description: string
+  kind:
+    | { type: 'number'; min: number; max: number; default: number }
+    | { type: 'choice'; choices: { id: string; name: string }[]; default: string }
 }

@@ -30,3 +30,9 @@ export interface GameOption {
 /** From kit update 2: a reaction floating up, with who sent it. */
 export interface Reaction { id: string; kind: ReactionKind; player: PlayerView; }
 export type ReactionKind = 'ha' | 'oof' | 'yes' | 'ew' | 'wow';
+/** Added in rustyparty: one setting in the host's settings card, with its current value. */
+export type SettingView =
+  | { id: string; name: string; kind: 'number'; value: number; min: number; max: number }
+  | { id: string; name: string; kind: 'choice'; value: string; choices: { id: string; name: string }[] };
+/** Added in rustyparty: a game's section of the settings card. */
+export interface SettingsSectionView { id: string; name: string; settings: SettingView[]; }

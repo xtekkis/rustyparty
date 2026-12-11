@@ -57,16 +57,16 @@ export function PlayerList({ players, moderatorId, onKick, onBan }: PlayerListPr
   );
 }
 
-export interface PointsStepperProps { value: number; min?: number; max?: number; onChange: (value: number) => void; }
-/** The host's points-to-win setting, 3 to 15. */
-export function PointsStepper({ value, min = 3, max = 15, onChange }: PointsStepperProps) {
+export interface PointsStepperProps { value: number; min?: number; max?: number; onChange: (value: number) => void; /** Changed in rustyparty: any number setting, not only points to win. */ label?: string; }
+/** The host's points-to-win setting, 3 to 15. Changed in rustyparty: with label, any whole-number setting. */
+export function PointsStepper({ value, min = 3, max = 15, onChange, label }: PointsStepperProps) {
   return (
     <div className={styles.points}>
-      <span>Points to win</span>
+      <span>{label ?? 'Points to win'}</span>
       <span className={styles.step}>
-        <button type="button" aria-label="Fewer points" disabled={value <= min} onClick={() => onChange(value - 1)}>&minus;</button>
+        <button type="button" aria-label={label ? `Lower ${label.toLowerCase()}` : 'Fewer points'} disabled={value <= min} onClick={() => onChange(value - 1)}>&minus;</button>
         <b aria-live="polite">{value}</b>
-        <button type="button" aria-label="More points" disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+        <button type="button" aria-label={label ? `Raise ${label.toLowerCase()}` : 'More points'} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
       </span>
     </div>
   );

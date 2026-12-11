@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::games::GameSettings;
+use crate::games::{GameSettings, GameSettingsInfo};
 
 // Messages from a player's phone to the server
 #[derive(Debug, Deserialize)]
@@ -111,6 +111,9 @@ pub enum ServerMessage {
     Welcome {
         player_id: u32,
         token: String,
+        // What each game lets the host change, for the settings sheet. It never changes, so it's
+        // sent once
+        settings_info: Vec<GameSettingsInfo>,
     },
     Lobby {
         players: Vec<LobbyPlayer>,

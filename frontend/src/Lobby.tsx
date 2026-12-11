@@ -1,7 +1,8 @@
 // The waiting room: the room code and everyone in it
 import { useEffect, useState } from 'react'
 import { toPlayerView } from './players'
-import { LobbyScreen, SettingsCard } from './ui'
+import { settingsSections } from './settings'
+import { LobbyScreen, SettingsCard, SettingsSection } from './ui'
 import { useFlash } from './useFlash'
 import { useInvite } from './useInvite'
 import type { Server } from './useServer'
@@ -92,7 +93,18 @@ export function Lobby({ code, server, onLeft }: LobbyProps) {
         }}
       />
       {invite.card}
-      {settingsOpen && isHost ? <SettingsCard onClose={() => setSettingsOpen(false)} /> : null}
+      {settingsOpen && isHost ? (
+        <SettingsCard onClose={() => setSettingsOpen(false)}>
+          {settingsSections(welcome, lobby).map((section) => (
+            <SettingsSection
+              key={section.id}
+              section={section}
+              // The value changes when the server's lobby message says so, not before
+              onChange={(setting, value) => server.send({ type: 'game_setting', game: section.id, setting, value })}
+            />
+          ))}
+        </SettingsCard>
+      ) : null}
       {flash.banner}
     </>
   )

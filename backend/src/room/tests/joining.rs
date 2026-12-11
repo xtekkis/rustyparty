@@ -223,3 +223,22 @@ fn broadcast_reaches_every_player() {
         }
     }
 }
+
+#[test]
+fn the_welcome_says_what_each_games_settings_sheet_holds() {
+    let room = Room::new("KXTP".to_string());
+    let welcome = serde_json::to_value(room.welcome(1, "token".to_string())).unwrap();
+    assert_eq!(
+        welcome["settings_info"],
+        json!([{
+            "game": "bad_takes",
+            "name": "Bad Takes",
+            "settings": [{
+                "id": "points_to_win",
+                "name": "Points to win",
+                "description": "The first to this many points wins the game",
+                "kind": { "type": "number", "min": 3, "max": 15, "default": 7 },
+            }],
+        }])
+    );
+}

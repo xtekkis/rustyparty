@@ -31,13 +31,8 @@ impl Room {
             }
             if let Some(id) = self.reconnect(&token, connection.clone()) {
                 tracing::info!("Player {id} reconnected to room {}", self.code);
-                send(
-                    &connection,
-                    ServerMessage::Welcome {
-                        player_id: id,
-                        token,
-                    },
-                );
+                send(&connection, self.welcome(id, token));
+
                 self.broadcast_players();
                 self.tell_game_about_return(id, me);
                 // Back mid-game: show them where things are right away
@@ -68,13 +63,8 @@ impl Room {
         let (id, token) = (player.id, player.token.clone());
         tracing::info!("Player {id} joined room {}", self.code);
         // Welcome first, so the phone knows its id before the lobby arrives
-        send(
-            &connection,
-            ServerMessage::Welcome {
-                player_id: id,
-                token,
-            },
-        );
+        send(&connection, self.welcome(id, token));
+
         self.broadcast_players();
         self.tell_game_about_late_joiner(id, me);
         Some(id)
