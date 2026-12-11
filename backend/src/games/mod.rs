@@ -7,6 +7,8 @@
 // To add a game: make its folder, implement Game, add its info() to GAMES below, and test it
 // on its own the way games/dummy.rs is tested. Nothing in room/ needs to change.
 pub mod bad_takes;
+// Playing cards for the card games: Dead Man's Hand, and Blackjack later
+pub mod cards;
 // The smallest complete game, used to test the room
 #[cfg(test)]
 pub mod dummy;
