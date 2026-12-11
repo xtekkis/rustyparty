@@ -31,9 +31,6 @@ pub enum ClientMessage {
     React {
         reaction: String,
     },
-    RoomSettings {
-        points_to_win: u8,
-    },
     // The host changes one of a game's settings
     GameSetting {
         game: String,
@@ -80,12 +77,6 @@ pub struct VoteOption {
     pub family_friendly: bool,
 }
 
-// Room settings the host can change
-#[derive(Debug, Clone, Copy, Serialize)]
-pub struct RoomSettings {
-    pub points_to_win: u8,
-}
-
 // A setting's new value from the host's phone: a number, or the id of a choice
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
@@ -118,7 +109,6 @@ pub enum ServerMessage {
     Lobby {
         players: Vec<LobbyPlayer>,
         host: Option<u32>,
-        settings: RoomSettings,
         // Sent again every time it changes, so the latest lobby message says where the room is
         phase: RoomPhase,
         // The running game's id, while the room is in a game or showing its results

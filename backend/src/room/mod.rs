@@ -18,11 +18,10 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-use crate::games::bad_takes::{POINTS_TO_WIN_DEFAULT, POINTS_TO_WIN_MAX, POINTS_TO_WIN_MIN};
 use crate::games::{
-    GAMES, Game, GameInfo, GameSettings, GameSettingsInfo, SettingValue, find_game,
+    GAMES, Game, GameInfo, GameSettings, GameSettingsInfo, SettingValue, Settings, find_game,
 };
-use crate::protocol::{LobbyPlayer, RoomPhase, RoomSettings, ServerMessage, VoteOption};
+use crate::protocol::{LobbyPlayer, RoomPhase, ServerMessage, VoteOption};
 use actor::{Connection, send};
 pub use nickname::clean_nickname;
 use nickname::nickname_key;
@@ -34,10 +33,6 @@ pub const MAX_ROOM_PLAYERS: usize = 10;
 pub const DISCONNECT_GRACE: Duration = Duration::from_secs(90);
 // How long a disconnected host keeps the host role. Shorter, so the room isn't left without one
 pub const HOST_AWAY_GRACE: Duration = Duration::from_secs(30);
-
-pub fn is_valid_points_to_win(points: u8) -> bool {
-    (POINTS_TO_WIN_MIN..=POINTS_TO_WIN_MAX).contains(&points)
-}
 
 // Seconds until a moment, rounded up so half a second left still shows 1
 pub fn seconds_until(moment: Instant) -> u64 {
@@ -80,7 +75,6 @@ pub struct Room {
     pub players: Vec<Player>,
     // Player id of the host, none while the room is empty
     pub host: Option<u32>,
-    pub settings: RoomSettings,
     // Games this room can vote for
     pub games: &'static [GameInfo],
     // Settings the host changed, by game id and setting id. The rest keep their defaults
@@ -104,9 +98,6 @@ impl Room {
             host: None,
             games: &GAMES,
             changed_settings: HashMap::new(),
-            settings: RoomSettings {
-                points_to_win: POINTS_TO_WIN_DEFAULT,
-            },
             banned_tokens: HashSet::new(),
             empty_since: None,
             next_player_id: 1,
@@ -140,23 +131,25 @@ impl Room {
         self.games
             .iter()
             .filter(|game| !game.settings.is_empty())
-            .map(|game| {
-                let values = game
-                    .settings
-                    .iter()
-                    .map(|setting| {
-                        let value = self
-                            .changed_settings
-                            .get(&(game.id, setting.id))
-                            .copied()
-                            .unwrap_or_else(|| setting.kind.default_value());
-                        (setting.id, value)
-                    })
-                    .collect();
-                (game.id, values)
+            .map(|game| (game.id, self.settings_for(game)))
+            .collect()
+    }
+
+    // One game's settings as the host left them, every one filled in, the way a new game gets them
+    pub fn settings_for(&self, game: &GameInfo) -> Settings {
+        game.settings
+            .iter()
+            .map(|setting| {
+                let value = self
+                    .changed_settings
+                    .get(&(game.id, setting.id))
+                    .copied()
+                    .unwrap_or_else(|| setting.kind.default_value());
+                (setting.id, value)
             })
             .collect()
     }
+
     // Who takes over as host: the earliest to join who's connected, or the earliest of all
     // if nobody is
     pub fn next_host(&self) -> Option<u32> {
@@ -388,7 +381,6 @@ impl Room {
         ServerMessage::Lobby {
             players,
             host: self.host,
-            settings: self.settings,
             phase,
             game,
             game_fits: self.a_game_fits(),

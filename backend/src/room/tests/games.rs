@@ -90,7 +90,7 @@ async fn the_phase_follows_the_game_to_the_results_and_back() {
 }
 
 // A dummy game whose results stay twice the usual time
-fn create_with_long_results(_settings: &RoomSettings, _deck: Option<&str>) -> Box<dyn Game> {
+fn create_with_long_results(_settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
     Box::new(DummyGame::with_results_for(RESULTS_DURATION * 2))
 }
 static LONG_RESULTS: GameInfo = GameInfo {

@@ -77,9 +77,7 @@ export function Lobby({ code, server, onLeft }: LobbyProps) {
         onCopy={invite.copy}
         onShare={invite.share}
         onShowQr={invite.open}
-        // Only the host gets the points setting, and Kick and Ban on everyone else
-        pointsToWin={isHost ? lobby.settings.points_to_win : undefined}
-        onPointsToWin={(value) => server.send({ type: 'room_settings', points_to_win: value })}
+        // Only the host gets Kick and Ban on everyone else, and the Settings tile
         onKick={(id) => server.send({ type: 'kick', player_id: Number(id) })}
         onBan={(id) => server.send({ type: 'ban', player_id: Number(id) })}
         confirmingLeave={confirmingLeave}

@@ -18,7 +18,7 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::protocol::{RoomSettings, SettingInput};
+use crate::protocol::SettingInput;
 
 // How long a game's final scores stay on screen, unless it says otherwise
 pub const RESULTS_DURATION: Duration = Duration::from_secs(10);
@@ -123,8 +123,9 @@ pub struct GameInfo {
     pub decks: &'static [DeckInfo],
     // What the host can change for this game, in the lobby's settings sheet
     pub settings: &'static [SettingInfo],
-    // Makes a fresh game when this one wins the vote, with the deck that won the deck vote
-    pub create: fn(&RoomSettings, Option<&str>) -> Box<dyn Game>,
+    // Makes a fresh game when this one wins the vote, with its settings as the host left them and
+    // the deck that won the deck vote
+    pub create: fn(&Settings, Option<&str>) -> Box<dyn Game>,
 }
 
 // A set of cards for a game, as the deck vote shows it
@@ -212,8 +213,21 @@ pub struct GameSettingsInfo {
     pub settings: &'static [SettingInfo],
 }
 
-// Each game's settings by game id, then setting id
-pub type GameSettings = BTreeMap<&'static str, BTreeMap<&'static str, SettingValue>>;
+impl SettingValue {
+    // The number, if this is a number setting
+    pub fn number(self) -> Option<u8> {
+        match self {
+            SettingValue::Number(number) => Some(number),
+            SettingValue::Choice(_) => None,
+        }
+    }
+}
+
+// One game's settings by setting id, every one filled in
+pub type Settings = BTreeMap<&'static str, SettingValue>;
+
+// Each game's settings by game id
+pub type GameSettings = BTreeMap<&'static str, Settings>;
 
 impl GameInfo {
     // Whether this many players can play it

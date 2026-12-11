@@ -113,7 +113,8 @@ export interface LobbyScreenProps {
   onSettings?: () => void;
 }
 export function LobbyScreen({ code, qr, players, meId, ready, pointsToWin, onPointsToWin, onKick, onBan, onToggleReady, readyNote, onCopy, onShare, onShowQr, confirmingLeave, onLeave, onLeaveConfirmed, onLeaveCancelled, onSettings }: LobbyScreenProps) {
-  const isHost = pointsToWin !== undefined;
+  // Changed in rustyparty: points to win moved into the settings card, so the Settings tile also marks the host
+  const isHost = pointsToWin !== undefined || onSettings !== undefined;
   // Leaving is rare and hard to undo, so it sits on its own, away from Ready
   const leaveRow = onLeave ? (
     <LeaveControl asking={!!confirmingLeave} onAsk={onLeave} onStay={onLeaveCancelled ?? (() => {})} onLeave={onLeaveConfirmed ?? (() => {})} />
@@ -123,7 +124,7 @@ export function LobbyScreen({ code, qr, players, meId, ready, pointsToWin, onPoi
   const topRow = leaveRow || settingsTile ? <div className={styles.topRow}>{leaveRow}{settingsTile}</div> : null;
   return (
     <Screen
-      glance={<>{topRow}<div className={styles.lobbyHead}><RoomCode code={code} /><QrFrame onClick={onShowQr}>{qr}</QrFrame></div>{isHost ? <PointsStepper value={pointsToWin} onChange={onPointsToWin ?? (() => {})} /> : null}</>}
+      glance={<>{topRow}<div className={styles.lobbyHead}><RoomCode code={code} /><QrFrame onClick={onShowQr}>{qr}</QrFrame></div>{pointsToWin !== undefined ? <PointsStepper value={pointsToWin} onChange={onPointsToWin ?? (() => {})} /> : null}</>}
       thumb={<><PlayerList players={players} moderatorId={isHost ? meId : undefined} onKick={onKick} onBan={onBan} /><ReadyRow ready={ready} onToggleReady={onToggleReady} note={readyNote} onCopy={onCopy} onShare={onShare} /></>} />
   );
 }

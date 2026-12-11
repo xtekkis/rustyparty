@@ -3,8 +3,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use super::{Game, GameCtx, GameError, GameInfo, PlayerId, RESULTS_DURATION, TimerId};
-use crate::protocol::RoomSettings;
+use super::{Game, GameCtx, GameError, GameInfo, PlayerId, RESULTS_DURATION, Settings, TimerId};
 
 // First to press this many times wins
 const PRESSES_TO_WIN: u32 = 3;
@@ -26,7 +25,7 @@ pub static DUMMY_INFO: GameInfo = GameInfo {
     create,
 };
 
-pub fn create(_settings: &RoomSettings, _deck: Option<&str>) -> Box<dyn Game> {
+pub fn create(_settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
     Box::new(DummyGame::default())
 }
 
@@ -240,8 +239,7 @@ mod tests {
 
     #[test]
     fn registry_entry_makes_a_fresh_game() {
-        let settings = RoomSettings { points_to_win: 7 };
-        let game = (DUMMY_INFO.create)(&settings, None);
+        let game = (DUMMY_INFO.create)(&Settings::new(), None);
         assert!(!game.is_finished());
         assert!(DUMMY_INFO.fits(3));
     }

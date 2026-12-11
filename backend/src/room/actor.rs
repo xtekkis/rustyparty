@@ -85,10 +85,6 @@ pub enum RoomCommand {
         player_id: u32,
         action: Value,
     },
-    SetPointsToWin {
-        player_id: u32,
-        points_to_win: u8,
-    },
     SetGameSetting {
         player_id: u32,
         game: String,
@@ -219,10 +215,6 @@ impl Room {
             RoomCommand::GameAction { player_id, action } => {
                 self.game_action(player_id, action, me)
             }
-            RoomCommand::SetPointsToWin {
-                player_id,
-                points_to_win,
-            } => self.set_points_to_win(player_id, points_to_win),
             RoomCommand::SetGameSetting {
                 player_id,
                 game,

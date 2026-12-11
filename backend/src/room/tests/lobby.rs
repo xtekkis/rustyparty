@@ -14,27 +14,6 @@ fn ready_only_changes_in_the_lobby() {
     assert_eq!(error_code(phones[0].try_recv().ok()), "not_in_lobby");
 }
 
-#[test]
-fn points_to_win_only_change_in_the_lobby() {
-    let mut room = Room::new("KXTP".to_string());
-    let (connection, mut messages) = new_connection();
-    let alex = room.add_player("Alex".to_string(), None, connection).id;
-
-    room.state = RoomState::Voting {
-        votes: HashMap::new(),
-        number: 1,
-        ends_at: Instant::now(),
-        deck_for: None,
-    };
-    room.set_points_to_win(alex, 10);
-    assert_eq!(error_code(messages.try_recv().ok()), "not_in_lobby");
-    assert_eq!(room.settings.points_to_win, 7);
-
-    room.state = RoomState::Lobby;
-    room.set_points_to_win(alex, 10);
-    assert_eq!(room.settings.points_to_win, 10);
-}
-
 #[tokio::test]
 async fn only_the_host_can_kick() {
     let (room, _rooms) = spawn_room();
@@ -118,20 +97,6 @@ fn the_host_changes_a_games_setting() {
         game_settings["bad_takes"]["points_to_win"],
         SettingValue::Number(10)
     );
-}
-
-#[test]
-fn points_to_win_starts_at_7() {
-    let room = Room::new("KXTP".to_string());
-    assert_eq!(room.settings.points_to_win, 7);
-}
-
-#[test]
-fn points_to_win_limits() {
-    assert!(!is_valid_points_to_win(2));
-    assert!(is_valid_points_to_win(3));
-    assert!(is_valid_points_to_win(15));
-    assert!(!is_valid_points_to_win(16));
 }
 
 #[test]
@@ -406,4 +371,17 @@ fn a_games_setting_only_takes_values_it_allows() {
             ("rounds", SettingValue::Number(5)),
         ])
     );
+}
+
+#[tokio::test]
+async fn the_hosts_points_to_win_reach_a_new_game() {
+    let (mut room, mut phones) = room_with(&["Alex", "Sam", "Kim"]);
+    let (_commands, me) = test_me();
+    // The server's own games
+    room.games = &GAMES;
+    room.set_game_setting(1, "bad_takes", "points_to_win", &SettingInput::Number(5));
+    let bad_takes = find_game(room.games, "bad_takes").expect("Bad Takes is a game");
+    room.start_game(bad_takes, None, &me);
+    let view = last_game_view(&mut phones[1]).expect("Sam sees the game");
+    assert_eq!(view["points_to_win"], 5);
 }

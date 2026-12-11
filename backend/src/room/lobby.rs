@@ -3,10 +3,7 @@ use tokio::time::Instant;
 
 use super::actor::{Connection, RoomCommand, remind, send};
 use super::player::is_known_avatar;
-use super::{
-    DISCONNECT_GRACE, HOST_AWAY_GRACE, MAX_ROOM_PLAYERS, Room, RoomState, clean_nickname,
-    is_valid_points_to_win,
-};
+use super::{DISCONNECT_GRACE, HOST_AWAY_GRACE, MAX_ROOM_PLAYERS, Room, RoomState, clean_nickname};
 use crate::games::find_game;
 use crate::protocol::{ServerMessage, SettingInput};
 
@@ -95,31 +92,6 @@ impl Room {
             tracing::debug!("Player {player_id} ready: {ready}");
             self.broadcast(&self.lobby_message());
         }
-    }
-
-    pub(super) fn set_points_to_win(&mut self, player_id: u32, points_to_win: u8) {
-        if !is_valid_points_to_win(points_to_win) {
-            self.send_error(
-                player_id,
-                "invalid_points_to_win",
-                "Points to win must be 3 to 15",
-            );
-            return;
-        }
-        if self.host != Some(player_id) {
-            self.send_error(player_id, "not_host", "Only the host can do that");
-            return;
-        }
-        if !matches!(self.state, RoomState::Lobby) {
-            self.send_error(
-                player_id,
-                "not_in_lobby",
-                "That can only be changed in the lobby",
-            );
-            return;
-        }
-        self.settings.points_to_win = points_to_win;
-        self.broadcast(&self.lobby_message());
     }
 
     // The host changes one of a game's settings, in the lobby

@@ -23,18 +23,18 @@ use deck::{AnswerCard, CardId, Deck, PromptCard};
 use state::Phase;
 
 use super::{
-    DeckInfo, Game, GameCtx, GameError, GameInfo, PlayerId, SettingInfo, SettingKind, TimerId,
+    DeckInfo, Game, GameCtx, GameError, GameInfo, PlayerId, SettingInfo, SettingKind, Settings,
+    TimerId,
 };
-use crate::protocol::RoomSettings;
 
 pub const HAND_SIZE: usize = 7;
 const MIN_PLAYERS: usize = 3;
 const MAX_PLAYERS: usize = 10;
 
 // Points to win, the one thing the host can change
-pub const POINTS_TO_WIN_DEFAULT: u8 = 7;
-pub const POINTS_TO_WIN_MIN: u8 = 3;
-pub const POINTS_TO_WIN_MAX: u8 = 15;
+const POINTS_TO_WIN_DEFAULT: u8 = 7;
+const POINTS_TO_WIN_MIN: u8 = 3;
+const POINTS_TO_WIN_MAX: u8 = 15;
 
 const SETTINGS: &[SettingInfo] = &[SettingInfo {
     id: "points_to_win",
@@ -128,10 +128,19 @@ fn max_players(answer_count: usize) -> usize {
     (answer_count / (HAND_SIZE * 2)).min(MAX_PLAYERS)
 }
 
-fn create(settings: &RoomSettings, deck_id: Option<&str>) -> Box<dyn Game> {
+// Points to win as the host left it. The room fills in every setting, so the default is only a
+// fallback
+pub fn points_to_win(settings: &Settings) -> u8 {
+    settings
+        .get("points_to_win")
+        .and_then(|value| value.number())
+        .unwrap_or(POINTS_TO_WIN_DEFAULT)
+}
+
+fn create(settings: &Settings, deck_id: Option<&str>) -> Box<dyn Game> {
     let cards = deck::deck_by_id(deck_id);
     Box::new(BadTakes::new(
-        settings.points_to_win,
+        points_to_win(settings),
         cards.prompts.clone(),
         cards.answers.clone(),
         rand::make_rng(),

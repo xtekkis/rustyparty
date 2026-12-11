@@ -5,11 +5,13 @@ use super::vote::VOTE_DURATION;
 use super::*;
 use crate::games::bad_takes::{
     BadTakes, IDLE_JUDGE_DURATION, IDLE_PULL_DURATION, JUDGE_AWAY_DURATION, PULL_DURATION,
-    REVEAL_DURATION, answer_ids, deck,
+    REVEAL_DURATION, answer_ids, deck, points_to_win,
 };
 use crate::games::dummy::{DUMMY_INFO, DummyGame};
-use crate::games::{Choice, Game, GameCtx, GameInfo, RESULTS_DURATION, SettingInfo, SettingKind};
-use crate::protocol::{RoomPhase, RoomSettings, SettingInput};
+use crate::games::{
+    Choice, Game, GameCtx, GameInfo, RESULTS_DURATION, SettingInfo, SettingKind, Settings,
+};
+use crate::protocol::{RoomPhase, SettingInput};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use serde_json::{Value, json};
@@ -111,10 +113,10 @@ fn game_messages(messages: &mut mpsc::Receiver<ServerMessage>) -> (Vec<Value>, V
 
 // Bad Takes dealt from a seeded deck, so the room tests get the same cards every run
 fn bad_takes() -> GameInfo {
-    fn create(settings: &RoomSettings, deck_id: Option<&str>) -> Box<dyn Game> {
+    fn create(settings: &Settings, deck_id: Option<&str>) -> Box<dyn Game> {
         let cards = deck::deck_by_id(deck_id);
         Box::new(BadTakes::new(
-            settings.points_to_win,
+            points_to_win(settings),
             cards.prompts.clone(),
             cards.answers.clone(),
             StdRng::seed_from_u64(1),

@@ -1,6 +1,6 @@
 // Bad Takes tests, one file per part of the game. The helpers they share are here
 use super::*;
-use crate::games::{GAMES, find_game};
+use crate::games::{GAMES, SettingValue, find_game};
 use rand::SeedableRng;
 use std::collections::HashSet;
 

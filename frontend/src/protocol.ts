@@ -10,7 +10,6 @@ export type ClientMessage =
   | { type: 'vote_deck'; deck: string }
   // One of the five reaction words, while the game takes them
   | { type: 'react'; reaction: 'ha' | 'oof' | 'yes' | 'ew' | 'wow' }
-  | { type: 'room_settings'; points_to_win: number }
   // The host changes one of a game's settings: a number, or the id of a choice
   | { type: 'game_setting'; game: string; setting: string; value: number | string }
   | { type: 'game_action'; action: unknown }
@@ -44,11 +43,6 @@ export interface VoteOption {
   family_friendly: boolean
 }
 
-// Room settings the host can change
-export interface RoomSettings {
-  points_to_win: number
-}
-
 // Which part of its cycle a room is in
 export type RoomPhase = 'lobby' | 'voting' | 'in_game' | 'results'
 
@@ -62,7 +56,6 @@ export type ServerMessage =
       type: 'lobby'
       players: LobbyPlayer[]
       host: number | null
-      settings: RoomSettings
       phase: RoomPhase
       // The running game's id, while the room is in a game or showing its results
       game: string | null

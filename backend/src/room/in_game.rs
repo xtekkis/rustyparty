@@ -26,7 +26,7 @@ impl Room {
         self.games_started += 1;
         let number = self.games_started;
 
-        let mut game = (info.create)(&self.settings, deck);
+        let mut game = (info.create)(&self.settings_for(info), deck);
         let players: Vec<u32> = self.players.iter().map(|player| player.id).collect();
         let mut ctx = GameCtx::default();
         // Anyone whose phone is down right now gets a seat, but isn't waited for or made judge

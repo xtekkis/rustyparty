@@ -208,10 +208,6 @@ async fn handle_text(
                 ClientMessage::GameAction { action } => {
                     RoomCommand::GameAction { player_id, action }
                 }
-                ClientMessage::RoomSettings { points_to_win } => RoomCommand::SetPointsToWin {
-                    player_id,
-                    points_to_win,
-                },
                 ClientMessage::GameSetting {
                     game,
                     setting,
