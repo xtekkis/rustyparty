@@ -25,3 +25,7 @@
   .messageTitle{font-size:32px}
   .small{zoom:.8}
 }
+/* Added in rustyparty: Leave and the host's Settings tile share the top row. Leave's row takes the room, so its question fits */
+.topRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.topRow > :first-child{flex:1}
+.topRow > button:last-child{flex:none}

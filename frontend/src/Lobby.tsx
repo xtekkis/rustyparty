@@ -1,7 +1,7 @@
 // The waiting room: the room code and everyone in it
 import { useEffect, useState } from 'react'
 import { toPlayerView } from './players'
-import { LobbyScreen } from './ui'
+import { LobbyScreen, SettingsCard } from './ui'
 import { useFlash } from './useFlash'
 import { useInvite } from './useInvite'
 import type { Server } from './useServer'
@@ -20,10 +20,12 @@ export function Lobby({ code, server, onLeft }: LobbyProps) {
   const invite = useInvite(code, 'platform', flash.show)
   // Leave was tapped, or the back gesture used, and Leave or Stay is showing
   const [confirmingLeave, setConfirmingLeave] = useState(false)
+  // The host's game settings card is open
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
-  // The phone's back gesture asks the same as the Leave tile, or closes the invite card if it's
-  // open. An extra history entry catches it, and is put back each time so the next back gesture
-  // is caught too
+  // The phone's back gesture asks the same as the Leave tile, or closes the invite or settings card
+  // if one is open. An extra history entry catches it, and is put back each time so the next back
+  // gesture is caught too
   const { isOpen: inviteOpen, close: closeInvite } = invite
   useEffect(() => {
     if (!history.state?.lobby) history.pushState({ lobby: true }, '')
@@ -31,13 +33,15 @@ export function Lobby({ code, server, onLeft }: LobbyProps) {
       history.pushState({ lobby: true }, '')
       if (inviteOpen) {
         closeInvite()
+      } else if (settingsOpen) {
+        setSettingsOpen(false)
       } else {
         setConfirmingLeave(true)
       }
     }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
-  }, [inviteOpen, closeInvite])
+  }, [inviteOpen, closeInvite, settingsOpen])
 
   // Tick once a second while someone is away, so their countdown goes down
   const anyoneAway = lobby?.players.some((player) => !player.connected) ?? false
@@ -80,12 +84,15 @@ export function Lobby({ code, server, onLeft }: LobbyProps) {
         confirmingLeave={confirmingLeave}
         onLeave={() => setConfirmingLeave(true)}
         onLeaveCancelled={() => setConfirmingLeave(false)}
+        // Only the host gets the Settings tile
+        onSettings={isHost ? () => setSettingsOpen(true) : undefined}
         onLeaveConfirmed={() => {
           server.send({ type: 'leave' })
           onLeft()
         }}
       />
       {invite.card}
+      {settingsOpen && isHost ? <SettingsCard onClose={() => setSettingsOpen(false)} /> : null}
       {flash.banner}
     </>
   )

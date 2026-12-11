@@ -12,6 +12,7 @@ export { useKeys } from './primitives/useKeys';
 export { CodeSlots, LetterTray, ScannerFrame, CODE_LETTERS } from './platform/Join';
 export { PlayerList, PointsStepper, ReadyRow, QrFrame, LeaveControl } from './platform/Lobby';
 export { InviteTile, InviteCard } from './platform/Invite';
+export { SettingsTile, SettingsCard } from './platform/Settings';
 export { NicknameField, AvatarPicker } from './platform/Profile';
 export { GameCard } from './platform/GameCard';
 export { Scoreboard, Champion } from './platform/Scoreboard';
