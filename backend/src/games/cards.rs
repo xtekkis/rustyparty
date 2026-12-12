@@ -176,6 +176,7 @@ mod tests {
     use super::*;
     use rand::SeedableRng;
     use rand::rngs::StdRng;
+    use std::collections::HashSet;
 
     // Every card in the order it would be dealt
     fn deal_all(mut deck: Deck) -> Vec<Card> {
@@ -247,5 +248,23 @@ mod tests {
         assert_ne!(first, other);
         assert_ne!(first, deal_all(Deck::full()), "shuffled, not in order");
         assert_eq!(first.len(), 52);
+    }
+
+    #[test]
+    fn every_deck_has_52_different_cards() {
+        let full = std::iter::once(deal_all(Deck::full()));
+        let shuffled =
+            (0..20).map(|seed| deal_all(Deck::shuffled(&mut StdRng::seed_from_u64(seed))));
+        for cards in full.chain(shuffled) {
+            let different: HashSet<Card> = cards.iter().copied().collect();
+            assert_eq!(cards.len(), 52);
+            assert_eq!(different.len(), 52, "no card twice");
+            for suit in Suit::ALL {
+                assert_eq!(cards.iter().filter(|card| card.suit == suit).count(), 13);
+            }
+            for rank in Rank::ALL {
+                assert_eq!(cards.iter().filter(|card| card.rank == rank).count(), 4);
+            }
+        }
     }
 }
