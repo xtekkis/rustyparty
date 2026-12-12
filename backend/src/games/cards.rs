@@ -3,6 +3,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use rand::Rng;
+use rand::seq::SliceRandom;
 use serde::{Serialize, Serializer};
 // From two up to ace. Ordered, so a higher rank compares greater
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -147,6 +149,13 @@ impl Deck {
         Deck { cards }
     }
 
+    // All 52 in a random order. Tests pass a seeded rng, so they get the same order every run
+    pub fn shuffled(rng: &mut impl Rng) -> Deck {
+        let mut deck = Deck::full();
+        deck.cards.shuffle(rng);
+        deck
+    }
+
     // The top card, none once every card is dealt
     pub fn deal(&mut self) -> Option<Card> {
         self.cards.pop()
@@ -165,6 +174,13 @@ impl Deck {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rand::SeedableRng;
+    use rand::rngs::StdRng;
+
+    // Every card in the order it would be dealt
+    fn deal_all(mut deck: Deck) -> Vec<Card> {
+        std::iter::from_fn(|| deck.deal()).collect()
+    }
 
     #[test]
     fn ranks_go_from_two_to_ace() {
@@ -220,5 +236,16 @@ mod tests {
         }
         assert!(deck.is_empty());
         assert_eq!(deck.deal(), None);
+    }
+
+    #[test]
+    fn the_same_seed_shuffles_the_same_way() {
+        let first = deal_all(Deck::shuffled(&mut StdRng::seed_from_u64(7)));
+        let again = deal_all(Deck::shuffled(&mut StdRng::seed_from_u64(7)));
+        let other = deal_all(Deck::shuffled(&mut StdRng::seed_from_u64(8)));
+        assert_eq!(first, again);
+        assert_ne!(first, other);
+        assert_ne!(first, deal_all(Deck::full()), "shuffled, not in order");
+        assert_eq!(first.len(), 52);
     }
 }
