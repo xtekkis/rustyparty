@@ -132,6 +132,36 @@ impl FromStr for Card {
     }
 }
 
+// The cards still to be dealt. The last one is the top of the deck
+pub struct Deck {
+    cards: Vec<Card>,
+}
+
+impl Deck {
+    // All 52 cards in order, suit by suit, two up to ace
+    pub fn full() -> Deck {
+        let cards = Suit::ALL
+            .into_iter()
+            .flat_map(|suit| Rank::ALL.into_iter().map(move |rank| Card { rank, suit }))
+            .collect();
+        Deck { cards }
+    }
+
+    // The top card, none once every card is dealt
+    pub fn deal(&mut self) -> Option<Card> {
+        self.cards.pop()
+    }
+
+    // How many cards are left
+    pub fn len(&self) -> usize {
+        self.cards.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.cards.is_empty()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,5 +208,17 @@ mod tests {
         for code in ["", "s", "1s", "11h", "Ax", "as", "10", "A s", "Ass"] {
             assert_eq!(code.parse::<Card>(), Err(NotACard), "{code:?}");
         }
+    }
+
+    #[test]
+    fn a_full_deck_deals_52_cards_then_none() {
+        let mut deck = Deck::full();
+        assert_eq!(deck.len(), 52);
+        for left in (0..52).rev() {
+            assert!(deck.deal().is_some());
+            assert_eq!(deck.len(), left);
+        }
+        assert!(deck.is_empty());
+        assert_eq!(deck.deal(), None);
     }
 }
