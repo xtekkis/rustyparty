@@ -1,5 +1,9 @@
 // A standard deck's ranks and suits, shared by every game played with playing cards
 
+use std::fmt;
+use std::str::FromStr;
+
+use serde::{Serialize, Serializer};
 // From two up to ace. Ordered, so a higher rank compares greater
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Rank {
@@ -40,6 +44,25 @@ impl Rank {
     pub fn value(self) -> u8 {
         self as u8
     }
+
+    // How the phones write it: 2 to 10, then J, Q, K and A
+    fn code(self) -> &'static str {
+        match self {
+            Rank::Two => "2",
+            Rank::Three => "3",
+            Rank::Four => "4",
+            Rank::Five => "5",
+            Rank::Six => "6",
+            Rank::Seven => "7",
+            Rank::Eight => "8",
+            Rank::Nine => "9",
+            Rank::Ten => "10",
+            Rank::Jack => "J",
+            Rank::Queen => "Q",
+            Rank::King => "K",
+            Rank::Ace => "A",
+        }
+    }
 }
 
 // No suit beats another in poker, so suits aren't ordered
@@ -53,6 +76,60 @@ pub enum Suit {
 
 impl Suit {
     pub const ALL: [Suit; 4] = [Suit::Spades, Suit::Hearts, Suit::Diamonds, Suit::Clubs];
+
+    // How the phones write it: s, h, d or c
+    fn code(self) -> char {
+        match self {
+            Suit::Spades => 's',
+            Suit::Hearts => 'h',
+            Suit::Diamonds => 'd',
+            Suit::Clubs => 'c',
+        }
+    }
+}
+
+// One card. Written the way the phones draw it, rank then suit: "As", "10h", "7c"
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Card {
+    pub rank: Rank,
+    pub suit: Suit,
+}
+
+impl fmt::Display for Card {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}{}", self.rank.code(), self.suit.code())
+    }
+}
+
+// Sent to the phones as its code
+impl Serialize for Card {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+// A code that isn't a card, like "1s" or "Ax"
+#[derive(Debug, PartialEq)]
+pub struct NotACard;
+
+impl FromStr for Card {
+    type Err = NotACard;
+
+    // The suit is the last letter, the rank everything before it
+    fn from_str(code: &str) -> Result<Card, NotACard> {
+        let mut letters = code.chars();
+        let suit_letter = letters.next_back().ok_or(NotACard)?;
+        let rank_code = letters.as_str();
+        let suit = Suit::ALL
+            .into_iter()
+            .find(|suit| suit.code() == suit_letter)
+            .ok_or(NotACard)?;
+        let rank = Rank::ALL
+            .into_iter()
+            .find(|rank| rank.code() == rank_code)
+            .ok_or(NotACard)?;
+        Ok(Card { rank, suit })
+    }
 }
 
 #[cfg(test)]
@@ -72,5 +149,34 @@ mod tests {
     fn there_are_four_different_suits() {
         let suits: std::collections::HashSet<Suit> = Suit::ALL.into_iter().collect();
         assert_eq!(suits.len(), 4);
+    }
+
+    #[test]
+    fn cards_are_written_as_the_phones_draw_them() {
+        let card = |rank, suit| Card { rank, suit };
+        assert_eq!(card(Rank::Ace, Suit::Spades).to_string(), "As");
+        assert_eq!(card(Rank::Ten, Suit::Hearts).to_string(), "10h");
+        assert_eq!(card(Rank::Seven, Suit::Clubs).to_string(), "7c");
+        assert_eq!(
+            serde_json::to_value(card(Rank::King, Suit::Diamonds)).unwrap(),
+            serde_json::json!("Kd")
+        );
+    }
+
+    #[test]
+    fn every_card_reads_back_from_its_code() {
+        for rank in Rank::ALL {
+            for suit in Suit::ALL {
+                let card = Card { rank, suit };
+                assert_eq!(card.to_string().parse(), Ok(card));
+            }
+        }
+    }
+
+    #[test]
+    fn codes_that_arent_cards_are_refused() {
+        for code in ["", "s", "1s", "11h", "Ax", "as", "10", "A s", "Ass"] {
+            assert_eq!(code.parse::<Card>(), Err(NotACard), "{code:?}");
+        }
     }
 }
