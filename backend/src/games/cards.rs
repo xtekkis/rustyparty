@@ -3,9 +3,11 @@
 use std::fmt;
 use std::str::FromStr;
 
-use rand::Rng;
+use rand::rngs::{StdRng, SysRng};
 use rand::seq::SliceRandom;
+use rand::{Rng, SeedableRng};
 use serde::{Serialize, Serializer};
+
 // From two up to ace. Ordered, so a higher rank compares greater
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Rank {
@@ -134,6 +136,12 @@ impl FromStr for Card {
     }
 }
 
+// What real games shuffle with. Its seed comes straight from the operating system, so nobody
+// can work out the cards, and it's long enough to reach every order of a deck
+pub fn shuffling_rng() -> StdRng {
+    StdRng::try_from_rng(&mut SysRng).expect("the operating system gives random numbers")
+}
+
 // The cards still to be dealt. The last one is the top of the deck
 pub struct Deck {
     cards: Vec<Card>,
@@ -174,8 +182,6 @@ impl Deck {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rand::SeedableRng;
-    use rand::rngs::StdRng;
     use std::collections::HashSet;
 
     // Every card in the order it would be dealt
@@ -248,6 +254,13 @@ mod tests {
         assert_ne!(first, other);
         assert_ne!(first, deal_all(Deck::full()), "shuffled, not in order");
         assert_eq!(first.len(), 52);
+    }
+
+    #[test]
+    fn real_games_never_start_from_the_same_seed() {
+        let one = deal_all(Deck::shuffled(&mut shuffling_rng()));
+        let other = deal_all(Deck::shuffled(&mut shuffling_rng()));
+        assert_ne!(one, other);
     }
 
     #[test]
