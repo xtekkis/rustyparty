@@ -9,6 +9,8 @@
 pub mod bad_takes;
 // Playing cards for the card games: Dead Man's Hand, and Blackjack later
 pub mod cards;
+// Poker for a party: Texas Hold'em with play chips
+pub mod dead_mans_hand;
 // The smallest complete game, used to test the room
 #[cfg(test)]
 pub mod dummy;
