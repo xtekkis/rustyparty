@@ -45,3 +45,15 @@ fn two_pairs_are_two_pair() {
 fn nothing_matching_is_high_card() {
     assert_eq!(rank(&hand("Ah Qc 8d 5s 3h")), HandRank::HighCard);
 }
+
+#[test]
+fn three_cards_of_a_rank_are_three_of_a_kind() {
+    assert_eq!(rank(&hand("7s 7d 7c Kh 2s")), HandRank::ThreeOfAKind);
+    assert_eq!(rank(&hand("Ac 4h 9s 4d 4c")), HandRank::ThreeOfAKind);
+}
+
+#[test]
+fn four_cards_of_a_rank_are_four_of_a_kind() {
+    assert_eq!(rank(&hand("Qc Qd Qh Qs 4d")), HandRank::FourOfAKind);
+    assert_eq!(rank(&hand("2c 2d Ah 2h 2s")), HandRank::FourOfAKind);
+}
