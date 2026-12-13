@@ -1,5 +1,15 @@
 // What each hand is, and which one wins
-use crate::games::dead_mans_hand::evaluator::HandRank;
+use crate::games::cards::Card;
+use crate::games::dead_mans_hand::evaluator::{HandRank, rank};
+
+// Five cards written as codes, like "As Kd 10h 7c 2s"
+fn hand(codes: &str) -> [Card; 5] {
+    let cards: Vec<Card> = codes
+        .split(' ')
+        .map(|code| code.parse().expect("a card"))
+        .collect();
+    cards.try_into().expect("five cards")
+}
 
 #[test]
 fn better_hands_rank_higher() {
@@ -16,4 +26,22 @@ fn better_hands_rank_higher() {
         HandRank::HighCard,
     ];
     assert!(best_first.is_sorted_by(|better, worse| better > worse));
+}
+
+#[test]
+fn two_cards_of_a_rank_are_one_pair() {
+    assert_eq!(rank(&hand("Jh Jc 9s 5d 3c")), HandRank::OnePair);
+    // Wherever the two cards are
+    assert_eq!(rank(&hand("2s Kd 9h 5c 2d")), HandRank::OnePair);
+}
+
+#[test]
+fn two_pairs_are_two_pair() {
+    assert_eq!(rank(&hand("As Ac 8s 8c 9d")), HandRank::TwoPair);
+    assert_eq!(rank(&hand("4h Qd 10c Qs 4c")), HandRank::TwoPair);
+}
+
+#[test]
+fn nothing_matching_is_high_card() {
+    assert_eq!(rank(&hand("Ah Qc 8d 5s 3h")), HandRank::HighCard);
 }
