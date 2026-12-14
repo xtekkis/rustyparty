@@ -102,3 +102,10 @@ fn the_ace_also_counts_low_in_a_straight() {
     assert_eq!(rank(&hand("Ah 2c 3s 4d 6h")), HandRank::HighCard);
     assert_eq!(rank(&hand("Ah 3c 4s 5d 6h")), HandRank::HighCard);
 }
+
+#[test]
+fn three_of_a_rank_and_two_of_another_are_a_full_house() {
+    assert_eq!(rank(&hand("Ks Kh Kd 7c 7h")), HandRank::FullHouse);
+    // The pair can be the higher of the two
+    assert_eq!(rank(&hand("Ah 2c 2s Ad 2h")), HandRank::FullHouse);
+}

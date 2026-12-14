@@ -24,6 +24,7 @@ pub enum HandRank {
 pub fn rank(cards: &[Card; 5]) -> HandRank {
     match group_sizes(cards)[..] {
         [4, 1] => HandRank::FourOfAKind,
+        [3, 2] => HandRank::FullHouse,
         [3, 1, 1] => HandRank::ThreeOfAKind,
         [2, 2, 1] => HandRank::TwoPair,
         [2, 1, 1, 1] => HandRank::OnePair,
