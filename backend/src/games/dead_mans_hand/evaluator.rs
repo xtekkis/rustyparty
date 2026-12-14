@@ -2,6 +2,9 @@
 
 use crate::games::cards::{Card, Rank};
 
+// The lowest straight, with the ace below the two: 2 3 4 5 and the ace's 14
+const ACE_LOW: [u8; 5] = [2, 3, 4, 5, 14];
+
 // The kinds of hand, lowest first, so a better hand compares greater.
 // A royal flush is the highest straight flush, not a kind of its own
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -48,9 +51,9 @@ fn is_flush(cards: &[Card; 5]) -> bool {
     cards.iter().all(|card| card.suit == cards[0].suit)
 }
 
-// Five ranks in a row, in whatever order the cards come
+// Five ranks in a row, in whatever order the cards come. The ace counts high or low
 fn is_straight(cards: &[Card; 5]) -> bool {
     let mut values = cards.map(|card| card.rank.value());
     values.sort_unstable();
-    values.windows(2).all(|pair| pair[1] == pair[0] + 1)
+    values == ACE_LOW || values.windows(2).all(|pair| pair[1] == pair[0] + 1)
 }

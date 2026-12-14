@@ -93,3 +93,12 @@ fn a_gap_or_a_pair_breaks_a_straight() {
     // It doesn't carry on past the ace
     assert_eq!(rank(&hand("Qs Kd Ah 2c 3s")), HandRank::HighCard);
 }
+
+#[test]
+fn the_ace_also_counts_low_in_a_straight() {
+    assert_eq!(rank(&hand("Ah 2c 3s 4d 5h")), HandRank::Straight);
+    assert_eq!(rank(&hand("4d 2c Ah 5h 3s")), HandRank::Straight);
+    // Low only goes up to the five
+    assert_eq!(rank(&hand("Ah 2c 3s 4d 6h")), HandRank::HighCard);
+    assert_eq!(rank(&hand("Ah 3c 4s 5d 6h")), HandRank::HighCard);
+}
