@@ -76,3 +76,20 @@ fn four_cards_of_a_suit_are_not_a_flush() {
     assert_eq!(rank(&hand("Ah Jd 8d 5d 2d")), HandRank::HighCard);
     assert_eq!(rank(&hand("Ad Jd 8d 5d 5h")), HandRank::OnePair);
 }
+
+#[test]
+fn five_ranks_in_a_row_are_a_straight() {
+    assert_eq!(rank(&hand("10c 9d 8s 7h 6c")), HandRank::Straight);
+    // In any order
+    assert_eq!(rank(&hand("4d 2s 6h 3c 5s")), HandRank::Straight);
+    // Up to the ace
+    assert_eq!(rank(&hand("Kh 10s Ad Jc Qs")), HandRank::Straight);
+}
+
+#[test]
+fn a_gap_or_a_pair_breaks_a_straight() {
+    assert_eq!(rank(&hand("10c 9d 8s 7h 5c")), HandRank::HighCard);
+    assert_eq!(rank(&hand("10c 9d 8s 7h 7c")), HandRank::OnePair);
+    // It doesn't carry on past the ace
+    assert_eq!(rank(&hand("Qs Kd Ah 2c 3s")), HandRank::HighCard);
+}

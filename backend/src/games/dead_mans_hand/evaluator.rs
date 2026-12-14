@@ -26,6 +26,7 @@ pub fn rank(cards: &[Card; 5]) -> HandRank {
         [2, 1, 1, 1] => HandRank::OnePair,
         // Five different ranks from here on
         _ if is_flush(cards) => HandRank::Flush,
+        _ if is_straight(cards) => HandRank::Straight,
         _ => HandRank::HighCard,
     }
 }
@@ -45,4 +46,11 @@ fn group_sizes(cards: &[Card; 5]) -> Vec<usize> {
 // All five of one suit
 fn is_flush(cards: &[Card; 5]) -> bool {
     cards.iter().all(|card| card.suit == cards[0].suit)
+}
+
+// Five ranks in a row, in whatever order the cards come
+fn is_straight(cards: &[Card; 5]) -> bool {
+    let mut values = cards.map(|card| card.rank.value());
+    values.sort_unstable();
+    values.windows(2).all(|pair| pair[1] == pair[0] + 1)
 }
