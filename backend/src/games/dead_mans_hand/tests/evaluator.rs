@@ -57,3 +57,22 @@ fn four_cards_of_a_rank_are_four_of_a_kind() {
     assert_eq!(rank(&hand("Qc Qd Qh Qs 4d")), HandRank::FourOfAKind);
     assert_eq!(rank(&hand("2c 2d Ah 2h 2s")), HandRank::FourOfAKind);
 }
+
+#[test]
+fn five_cards_of_a_suit_are_a_flush() {
+    for codes in [
+        "Ad Jd 8d 5d 2d",
+        "3s Ks 9s 6s 10s",
+        "4h 7h Jh Qh 2h",
+        "9c 2c Ac 6c Jc",
+    ] {
+        assert_eq!(rank(&hand(codes)), HandRank::Flush, "{codes}");
+    }
+}
+
+#[test]
+fn four_cards_of_a_suit_are_not_a_flush() {
+    assert_eq!(rank(&hand("Ad Jd 8d 5d 2h")), HandRank::HighCard);
+    assert_eq!(rank(&hand("Ah Jd 8d 5d 2d")), HandRank::HighCard);
+    assert_eq!(rank(&hand("Ad Jd 8d 5d 5h")), HandRank::OnePair);
+}

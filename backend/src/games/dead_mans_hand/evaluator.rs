@@ -24,6 +24,8 @@ pub fn rank(cards: &[Card; 5]) -> HandRank {
         [3, 1, 1] => HandRank::ThreeOfAKind,
         [2, 2, 1] => HandRank::TwoPair,
         [2, 1, 1, 1] => HandRank::OnePair,
+        // Five different ranks from here on
+        _ if is_flush(cards) => HandRank::Flush,
         _ => HandRank::HighCard,
     }
 }
@@ -38,4 +40,9 @@ fn group_sizes(cards: &[Card; 5]) -> Vec<usize> {
         .collect();
     sizes.sort_unstable_by(|a, b| b.cmp(a));
     sizes
+}
+
+// All five of one suit
+fn is_flush(cards: &[Card; 5]) -> bool {
+    cards.iter().all(|card| card.suit == cards[0].suit)
 }
