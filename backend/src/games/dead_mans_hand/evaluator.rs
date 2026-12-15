@@ -29,6 +29,7 @@ pub fn rank(cards: &[Card; 5]) -> HandRank {
         [2, 2, 1] => HandRank::TwoPair,
         [2, 1, 1, 1] => HandRank::OnePair,
         // Five different ranks from here on
+        _ if is_flush(cards) && is_straight(cards) => HandRank::StraightFlush,
         _ if is_flush(cards) => HandRank::Flush,
         _ if is_straight(cards) => HandRank::Straight,
         _ => HandRank::HighCard,

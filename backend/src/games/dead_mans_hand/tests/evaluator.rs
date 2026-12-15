@@ -109,3 +109,18 @@ fn three_of_a_rank_and_two_of_another_are_a_full_house() {
     // The pair can be the higher of the two
     assert_eq!(rank(&hand("Ah 2c 2s Ad 2h")), HandRank::FullHouse);
 }
+
+#[test]
+fn a_straight_all_of_one_suit_is_a_straight_flush() {
+    assert_eq!(rank(&hand("9h 8h 7h 6h 5h")), HandRank::StraightFlush);
+    // The ace counts low here too
+    assert_eq!(rank(&hand("Ac 2c 3c 4c 5c")), HandRank::StraightFlush);
+    // And high: a royal flush
+    assert_eq!(rank(&hand("As Ks Qs Js 10s")), HandRank::StraightFlush);
+}
+
+#[test]
+fn a_straight_with_a_card_of_another_suit_is_only_a_straight() {
+    assert_eq!(rank(&hand("9h 8h 7h 6h 5d")), HandRank::Straight);
+    assert_eq!(rank(&hand("As Ks Qs Jh 10s")), HandRank::Straight);
+}
