@@ -148,3 +148,62 @@ fn a_better_kind_of_hand_wins() {
     assert!(evaluate(&hand("Ah 2c 3s 4d 5h")) > evaluate(&hand("As Ad Ac Kh Qs")));
     assert!(evaluate(&hand("2s 2d 3c 3h 4s")) > evaluate(&hand("As Ad Kc Qh Js")));
 }
+
+// The first hand beats the second
+fn beats(winner: &str, loser: &str) {
+    assert!(
+        evaluate(&hand(winner)) > evaluate(&hand(loser)),
+        "{winner} should beat {loser}"
+    );
+}
+
+#[test]
+fn the_higher_pair_wins_then_the_kickers() {
+    beats("Ks Kd 4c 3h 2s", "Qs Qd Ac Kh Js");
+    beats("As Ad Kc 3h 2s", "Ah Ac Qd Jh 10s");
+    // The kickers count all the way down
+    beats("9s 9d Ac Kh 3s", "9h 9c Ad Kd 2s");
+}
+
+#[test]
+fn two_pair_goes_by_the_top_pair_then_the_other_then_the_kicker() {
+    beats("Ks Kd 2c 2h 3s", "Qs Qd Jc Jh As");
+    beats("Ks Kd 5c 5h 3s", "Kh Kc 4d 4s As");
+    beats("Ks Kd 5c 5h 4s", "Kh Kc 5d 5s 3s");
+}
+
+#[test]
+fn three_and_four_of_a_kind_go_by_their_rank_then_the_kickers() {
+    beats("8s 8d 8c 3h 2s", "7s 7d 7c Ah Ks");
+    beats("8s 8d 8c Ah 2s", "8h 8d 8c Kh Qs");
+    beats("3s 3d 3c 3h 2s", "2s 2d 2c 2h As");
+    beats("Qs Qd Qc Qh 5s", "Qs Qd Qc Qh 4s");
+}
+
+#[test]
+fn a_full_house_goes_by_its_three_then_its_pair() {
+    beats("Ks Kd Kc 2h 2s", "Qs Qd Qc Ah As");
+    beats("Ks Kd Kc 7h 7s", "Kh Kd Kc 6h 6s");
+}
+
+#[test]
+fn a_flush_or_high_card_goes_card_by_card_from_the_top() {
+    beats("Ad Jd 8d 5d 2d", "Kh Qh Jh 9h 7h");
+    beats("Ad Jd 8d 5d 3d", "Ah Jh 8h 5h 2h");
+    beats("Ah Qc 8d 5s 3h", "Ad Qs 8c 5h 2h");
+}
+
+#[test]
+fn a_straight_goes_by_its_top_card() {
+    beats("7c 6d 5s 4h 3c", "6c 5d 4s 3h 2c");
+    beats("As Kd Qc Jh 10s", "Ks Qd Jc 10h 9s");
+    // With the ace low, the five is the top card: the lowest straight there is
+    beats("6c 5d 4s 3h 2c", "Ah 2c 3s 4d 5h");
+    beats("6h 5h 4h 3h 2h", "Ac 2c 3c 4c 5c");
+}
+
+#[test]
+fn a_royal_flush_beats_every_other_straight_flush() {
+    beats("As Ks Qs Js 10s", "Kh Qh Jh 10h 9h");
+    beats("As Ks Qs Js 10s", "Ac 2c 3c 4c 5c");
+}

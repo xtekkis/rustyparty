@@ -20,15 +20,25 @@ pub enum HandRank {
     StraightFlush,
 }
 
-// How strong five cards are. Hands compare by their kind first
+// How strong five cards are. Hands compare by their kind first, then by the ranks that break
+// a tie, most important first
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Hand {
     pub rank: HandRank,
+    pub tie_breakers: Vec<Rank>,
 }
 
 // How strong these five cards are, to compare with another hand
 pub fn evaluate(cards: &[Card; 5]) -> Hand {
-    Hand { rank: rank(cards) }
+    let rank = rank(cards);
+    let tie_breakers = match rank {
+        // Only the top card counts
+        HandRank::Straight | HandRank::StraightFlush => vec![straight_top(cards)],
+        // Biggest group first, then the highest. Kings over sevens are [K, 7]; a flush or
+        // high card is all five, highest first
+        _ => groups(cards).into_iter().map(|(_, rank)| rank).collect(),
+    };
+    Hand { rank, tie_breakers }
 }
 
 // What these five cards are
@@ -47,16 +57,21 @@ pub fn rank(cards: &[Card; 5]) -> HandRank {
     }
 }
 
+// Each rank in the hand with how many cards have it, biggest group first, then the higher rank
+fn groups(cards: &[Card; 5]) -> Vec<(usize, Rank)> {
+    let mut groups: Vec<(usize, Rank)> = Rank::ALL
+        .iter()
+        .map(|&rank| (cards.iter().filter(|card| card.rank == rank).count(), rank))
+        .filter(|&(size, _)| size > 0)
+        .collect();
+    groups.sort_unstable_by(|a, b| b.cmp(a));
+    groups
+}
+
 // How many cards share each rank, biggest group first. Two kings, two sevens and an ace
 // are [2, 2, 1]
 fn group_sizes(cards: &[Card; 5]) -> Vec<usize> {
-    let mut sizes: Vec<usize> = Rank::ALL
-        .iter()
-        .map(|&rank| cards.iter().filter(|card| card.rank == rank).count())
-        .filter(|&size| size > 0)
-        .collect();
-    sizes.sort_unstable_by(|a, b| b.cmp(a));
-    sizes
+    groups(cards).into_iter().map(|(size, _)| size).collect()
 }
 
 // All five of one suit
@@ -69,4 +84,18 @@ fn is_straight(cards: &[Card; 5]) -> bool {
     let mut values = cards.map(|card| card.rank.value());
     values.sort_unstable();
     values == ACE_LOW || values.windows(2).all(|pair| pair[1] == pair[0] + 1)
+}
+
+// A straight's top card. With the ace low it's the five, so A 2 3 4 5 is the lowest straight
+fn straight_top(cards: &[Card; 5]) -> Rank {
+    let mut values = cards.map(|card| card.rank.value());
+    values.sort_unstable();
+    if values == ACE_LOW {
+        return Rank::Five;
+    }
+    cards
+        .iter()
+        .map(|card| card.rank)
+        .max()
+        .expect("five cards")
 }
