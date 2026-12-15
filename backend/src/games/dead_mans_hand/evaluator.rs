@@ -20,6 +20,17 @@ pub enum HandRank {
     StraightFlush,
 }
 
+// How strong five cards are. Hands compare by their kind first
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Hand {
+    pub rank: HandRank,
+}
+
+// How strong these five cards are, to compare with another hand
+pub fn evaluate(cards: &[Card; 5]) -> Hand {
+    Hand { rank: rank(cards) }
+}
+
 // What these five cards are
 pub fn rank(cards: &[Card; 5]) -> HandRank {
     match group_sizes(cards)[..] {

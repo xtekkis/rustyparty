@@ -1,6 +1,6 @@
 // What each hand is, and which one wins
 use crate::games::cards::Card;
-use crate::games::dead_mans_hand::evaluator::{HandRank, rank};
+use crate::games::dead_mans_hand::evaluator::{HandRank, evaluate, rank};
 
 // Five cards written as codes, like "As Kd 10h 7c 2s"
 fn hand(codes: &str) -> [Card; 5] {
@@ -123,4 +123,28 @@ fn a_straight_all_of_one_suit_is_a_straight_flush() {
 fn a_straight_with_a_card_of_another_suit_is_only_a_straight() {
     assert_eq!(rank(&hand("9h 8h 7h 6h 5d")), HandRank::Straight);
     assert_eq!(rank(&hand("As Ks Qs Jh 10s")), HandRank::Straight);
+}
+
+#[test]
+fn a_better_kind_of_hand_wins() {
+    // One of each kind, worst first
+    let worst_first = [
+        "Ah Qc 8d 5s 3h",
+        "2s 2d 4c 6h 8s",
+        "3s 3d 2c 2h 4s",
+        "2s 2d 2c 4h 5s",
+        "Ah 2c 3s 4d 5h",
+        "2d 4d 6d 8d 10d",
+        "2s 2d 2c 3h 3s",
+        "2s 2d 2c 2h 3s",
+        "Ac 2c 3c 4c 5c",
+    ];
+    let hands: Vec<_> = worst_first
+        .iter()
+        .map(|codes| evaluate(&hand(codes)))
+        .collect();
+    assert!(hands.is_sorted_by(|worse, better| worse < better));
+    // Even the lowest of a kind beats the highest of the kind below it
+    assert!(evaluate(&hand("Ah 2c 3s 4d 5h")) > evaluate(&hand("As Ad Ac Kh Qs")));
+    assert!(evaluate(&hand("2s 2d 3c 3h 4s")) > evaluate(&hand("As Ad Kc Qh Js")));
 }
