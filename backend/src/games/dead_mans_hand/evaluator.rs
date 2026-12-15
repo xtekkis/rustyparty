@@ -41,6 +41,32 @@ pub fn evaluate(cards: &[Card; 5]) -> Hand {
     Hand { rank, tie_breakers }
 }
 
+// The best five out of a player's cards and the shared ones, and how strong they are
+#[derive(Debug, Clone, PartialEq)]
+pub struct Best {
+    pub hand: Hand,
+    pub cards: [Card; 5],
+}
+
+// The best five cards out of five to seven. None with fewer than five
+pub fn best_of(cards: &[Card]) -> Option<Best> {
+    // Every way to pick five: each bit of picks says whether that card is in
+    (0u32..1 << cards.len())
+        .filter(|picks| picks.count_ones() == 5)
+        .map(|picks| {
+            let five: Vec<Card> = (0..cards.len())
+                .filter(|i| picks & (1 << i) != 0)
+                .map(|i| cards[i])
+                .collect();
+            let five: [Card; 5] = five.try_into().expect("five cards");
+            Best {
+                hand: evaluate(&five),
+                cards: five,
+            }
+        })
+        .max_by(|a, b| a.hand.cmp(&b.hand))
+}
+
 // What these five cards are
 pub fn rank(cards: &[Card; 5]) -> HandRank {
     match group_sizes(cards)[..] {

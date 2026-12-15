@@ -1,6 +1,14 @@
 // What each hand is, and which one wins
 use crate::games::cards::Card;
-use crate::games::dead_mans_hand::evaluator::{HandRank, evaluate, rank};
+use crate::games::dead_mans_hand::evaluator::{HandRank, best_of, evaluate, rank};
+
+// Any number of cards written as codes, like "As Kd 10h"
+fn cards(codes: &str) -> Vec<Card> {
+    codes
+        .split(' ')
+        .map(|code| code.parse().expect("a card"))
+        .collect()
+}
 
 // Five cards written as codes, like "As Kd 10h 7c 2s"
 fn hand(codes: &str) -> [Card; 5] {
@@ -206,4 +214,41 @@ fn a_straight_goes_by_its_top_card() {
 fn a_royal_flush_beats_every_other_straight_flush() {
     beats("As Ks Qs Js 10s", "Kh Qh Jh 10h 9h");
     beats("As Ks Qs Js 10s", "Ac 2c 3c 4c 5c");
+}
+
+// The best five out of these cards, as codes in the order they're given
+fn best_five(codes: &str) -> (HandRank, Vec<String>) {
+    let best = best_of(&cards(codes)).expect("at least five cards");
+    let mut five: Vec<String> = best.cards.iter().map(|card| card.to_string()).collect();
+    let order: Vec<String> = codes.split(' ').map(String::from).collect();
+    five.sort_by_key(|code| order.iter().position(|given| given == code));
+    (best.hand.rank, five)
+}
+
+#[test]
+fn the_best_five_of_seven_are_picked() {
+    // Your two cards and the five shared ones
+    let (rank, five) = best_five("As Ks Qs Js 10s 2d 3c");
+    assert_eq!(rank, HandRank::StraightFlush);
+    assert_eq!(five, ["As", "Ks", "Qs", "Js", "10s"]);
+    // A flush with one of your cards
+    assert_eq!(best_five("Ah 2c Kh Qh 7h 5h 9d").0, HandRank::Flush);
+    // The shared cards can be the best hand on their own
+    let (rank, five) = best_five("2c 3d Ah Kh Qh Jh 10h");
+    assert_eq!(rank, HandRank::StraightFlush);
+    assert_eq!(five, ["Ah", "Kh", "Qh", "Jh", "10h"]);
+}
+
+#[test]
+fn the_best_two_pairs_and_kicker_are_picked_from_three_pairs() {
+    let best = best_of(&cards("Ks Kd Qc Qh 2s 2d 9c")).expect("seven cards");
+    assert_eq!(best.hand, evaluate(&hand("Ks Kd Qc Qh 9c")));
+}
+
+#[test]
+fn five_or_six_cards_work_too_and_fewer_give_nothing() {
+    // After the flop and after the turn
+    assert_eq!(best_five("7s 7d 7c 2h 2s").0, HandRank::FullHouse);
+    assert_eq!(best_five("7s 7d 7c 2h 2s 7h").0, HandRank::FourOfAKind);
+    assert!(best_of(&cards("As Ks Qs Js")).is_none());
 }
