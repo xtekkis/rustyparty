@@ -29,8 +29,16 @@ pub struct Hand {
 }
 
 impl Hand {
+    // The highest straight flush, ace high
+    pub fn is_royal_flush(&self) -> bool {
+        self.rank == HandRank::StraightFlush && self.tie_breakers[0] == Rank::Ace
+    }
+
     // What the phones call it, like "Full house"
     pub fn name(&self) -> &'static str {
+        if self.is_royal_flush() {
+            return "Royal flush";
+        }
         match self.rank {
             HandRank::HighCard => "High card",
             HandRank::OnePair => "One pair",
@@ -44,8 +52,12 @@ impl Hand {
         }
     }
 
-    // The line under the name: "Ace high", "Jacks", "Aces and eights", "Kings over sevens"
-    pub fn detail(&self) -> String {
+    // The line under the name: "Ace high", "Jacks", "Aces and eights", "Kings over sevens".
+    // A royal flush needs none
+    pub fn detail(&self) -> Option<String> {
+        if self.is_royal_flush() {
+            return None;
+        }
         let ranks = &self.tie_breakers;
         let detail = match self.rank {
             HandRank::HighCard | HandRank::Straight | HandRank::Flush | HandRank::StraightFlush => {
@@ -60,7 +72,6 @@ impl Hand {
         letters
             .next()
             .map(|first| first.to_uppercase().chain(letters).collect())
-            .unwrap_or_default()
     }
 }
 

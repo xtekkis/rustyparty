@@ -258,7 +258,7 @@ fn every_hand_has_a_name_and_a_detail() {
     // The name, then the line under it
     let named = |codes| {
         let hand = evaluate(&hand(codes));
-        format!("{}: {}", hand.name(), hand.detail())
+        format!("{}: {}", hand.name(), hand.detail().unwrap_or_default())
     };
     assert_eq!(named("Ah Qc 8d 5s 3h"), "High card: Ace high");
     assert_eq!(named("Jh Jc 9s 5d 3c"), "One pair: Jacks");
@@ -270,4 +270,18 @@ fn every_hand_has_a_name_and_a_detail() {
     assert_eq!(named("Ks Kh Kd 7c 7h"), "Full house: Kings over sevens");
     assert_eq!(named("7c 7d 7h 7s 4d"), "Four of a kind: Sevens");
     assert_eq!(named("9h 8h 7h 6h 5h"), "Straight flush: Nine high");
+}
+
+#[test]
+fn an_ace_high_straight_flush_is_a_royal_flush() {
+    let royal = evaluate(&hand("As Ks Qs Js 10s"));
+    assert_eq!(royal.name(), "Royal flush");
+    assert_eq!(royal.detail(), None, "the name says it all");
+    // Only ace high
+    let king_high = evaluate(&hand("Kh Qh Jh 10h 9h"));
+    assert_eq!(king_high.name(), "Straight flush");
+    assert_eq!(king_high.detail().as_deref(), Some("King high"));
+    assert_eq!(evaluate(&hand("Ac 2c 3c 4c 5c")).name(), "Straight flush");
+    // An ace-high straight in mixed suits is only a straight
+    assert_eq!(evaluate(&hand("As Kd Qs Js 10s")).name(), "Straight");
 }
