@@ -331,3 +331,66 @@ fn every_five_card_hand_comes_out_as_often_as_it_should() {
     // Hands that tie count once: there are exactly 7,462 different strengths
     assert_eq!(strengths.len(), 7_462);
 }
+
+// Two players' best hands from their own two cards and the same shared five
+fn showdown(first: &str, second: &str, shared: &str) -> std::cmp::Ordering {
+    let best = |hole: &str| {
+        best_of(&cards(&format!("{hole} {shared}")))
+            .expect("seven cards")
+            .hand
+    };
+    best(first).cmp(&best(second))
+}
+
+#[test]
+fn the_same_hand_in_other_suits_ties() {
+    assert_eq!(
+        evaluate(&hand("Ad Jd 8d 5d 2d")),
+        evaluate(&hand("Ac Jc 8c 5c 2c"))
+    );
+    assert_eq!(
+        evaluate(&hand("Ah 2c 3s 4d 5h")),
+        evaluate(&hand("As 2d 3c 4h 5s"))
+    );
+    assert_eq!(
+        evaluate(&hand("Ks Kd 7c 7h 2s")),
+        evaluate(&hand("Kh Kc 7d 7s 2d"))
+    );
+}
+
+#[test]
+fn players_who_both_play_the_shared_cards_tie() {
+    // A straight on the table beats both players' own cards
+    assert_eq!(
+        showdown("2c 3d", "4h 2s", "10s 9h 8d 7c 6s"),
+        std::cmp::Ordering::Equal
+    );
+    // A royal flush on the table: everyone still in has it
+    assert_eq!(
+        showdown("2c 3d", "Ac Kc", "As Ks Qs Js 10s"),
+        std::cmp::Ordering::Equal
+    );
+}
+
+#[test]
+fn only_the_best_five_cards_count() {
+    // Both have aces with K Q J from the table; the sixth and seventh cards don't count
+    assert_eq!(
+        showdown("Ah 3c", "Ad 2s", "As Kd Qc Jh 7s"),
+        std::cmp::Ordering::Equal
+    );
+    // Same two pair on the table, and the queen kicker there beats both players' own cards
+    assert_eq!(
+        showdown("5c 4d", "6h 3s", "Ks Kd 9c 9h Qs"),
+        std::cmp::Ordering::Equal
+    );
+}
+
+#[test]
+fn a_kicker_in_your_own_cards_still_decides() {
+    // The table's queen is beaten by one player's king
+    assert_eq!(
+        showdown("Kc 4d", "6h 3s", "As Ad 9c 9h Qs"),
+        std::cmp::Ordering::Greater
+    );
+}
