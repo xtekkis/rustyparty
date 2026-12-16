@@ -28,6 +28,42 @@ pub struct Hand {
     pub tie_breakers: Vec<Rank>,
 }
 
+impl Hand {
+    // What the phones call it, like "Full house"
+    pub fn name(&self) -> &'static str {
+        match self.rank {
+            HandRank::HighCard => "High card",
+            HandRank::OnePair => "One pair",
+            HandRank::TwoPair => "Two pair",
+            HandRank::ThreeOfAKind => "Three of a kind",
+            HandRank::Straight => "Straight",
+            HandRank::Flush => "Flush",
+            HandRank::FullHouse => "Full house",
+            HandRank::FourOfAKind => "Four of a kind",
+            HandRank::StraightFlush => "Straight flush",
+        }
+    }
+
+    // The line under the name: "Ace high", "Jacks", "Aces and eights", "Kings over sevens"
+    pub fn detail(&self) -> String {
+        let ranks = &self.tie_breakers;
+        let detail = match self.rank {
+            HandRank::HighCard | HandRank::Straight | HandRank::Flush | HandRank::StraightFlush => {
+                format!("{} high", ranks[0].name())
+            }
+            HandRank::OnePair | HandRank::ThreeOfAKind | HandRank::FourOfAKind => ranks[0].plural(),
+            HandRank::TwoPair => format!("{} and {}", ranks[0].plural(), ranks[1].plural()),
+            HandRank::FullHouse => format!("{} over {}", ranks[0].plural(), ranks[1].plural()),
+        };
+        // Sentence case: only the first letter is a capital
+        let mut letters = detail.chars();
+        letters
+            .next()
+            .map(|first| first.to_uppercase().chain(letters).collect())
+            .unwrap_or_default()
+    }
+}
+
 // How strong these five cards are, to compare with another hand
 pub fn evaluate(cards: &[Card; 5]) -> Hand {
     let rank = rank(cards);

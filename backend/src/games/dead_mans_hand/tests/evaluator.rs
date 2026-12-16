@@ -252,3 +252,22 @@ fn five_or_six_cards_work_too_and_fewer_give_nothing() {
     assert_eq!(best_five("7s 7d 7c 2h 2s 7h").0, HandRank::FourOfAKind);
     assert!(best_of(&cards("As Ks Qs Js")).is_none());
 }
+
+#[test]
+fn every_hand_has_a_name_and_a_detail() {
+    // The name, then the line under it
+    let named = |codes| {
+        let hand = evaluate(&hand(codes));
+        format!("{}: {}", hand.name(), hand.detail())
+    };
+    assert_eq!(named("Ah Qc 8d 5s 3h"), "High card: Ace high");
+    assert_eq!(named("Jh Jc 9s 5d 3c"), "One pair: Jacks");
+    assert_eq!(named("As Ac 8s 8c 9d"), "Two pair: Aces and eights");
+    assert_eq!(named("6s 6d 6c Kh 2s"), "Three of a kind: Sixes");
+    assert_eq!(named("10c 9d 8s 7h 6c"), "Straight: Ten high");
+    assert_eq!(named("Ah 2c 3s 4d 5h"), "Straight: Five high");
+    assert_eq!(named("Ad Jd 8d 5d 2d"), "Flush: Ace high");
+    assert_eq!(named("Ks Kh Kd 7c 7h"), "Full house: Kings over sevens");
+    assert_eq!(named("7c 7d 7h 7s 4d"), "Four of a kind: Sevens");
+    assert_eq!(named("9h 8h 7h 6h 5h"), "Straight flush: Nine high");
+}

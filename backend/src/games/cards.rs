@@ -49,6 +49,33 @@ impl Rank {
         self as u8
     }
 
+    // In words: "two" up to "ace"
+    pub fn name(self) -> &'static str {
+        match self {
+            Rank::Two => "two",
+            Rank::Three => "three",
+            Rank::Four => "four",
+            Rank::Five => "five",
+            Rank::Six => "six",
+            Rank::Seven => "seven",
+            Rank::Eight => "eight",
+            Rank::Nine => "nine",
+            Rank::Ten => "ten",
+            Rank::Jack => "jack",
+            Rank::Queen => "queen",
+            Rank::King => "king",
+            Rank::Ace => "ace",
+        }
+    }
+
+    // More than one: "kings", "sixes"
+    pub fn plural(self) -> String {
+        match self {
+            Rank::Six => "sixes".to_string(),
+            rank => format!("{}s", rank.name()),
+        }
+    }
+
     // How the phones write it: 2 to 10, then J, Q, K and A
     fn code(self) -> &'static str {
         match self {
