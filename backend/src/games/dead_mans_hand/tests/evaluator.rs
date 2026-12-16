@@ -1,5 +1,7 @@
 // What each hand is, and which one wins
-use crate::games::cards::Card;
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::games::cards::{Card, Deck};
 use crate::games::dead_mans_hand::evaluator::{HandRank, best_of, evaluate, rank};
 
 // Any number of cards written as codes, like "As Kd 10h"
@@ -284,4 +286,48 @@ fn an_ace_high_straight_flush_is_a_royal_flush() {
     assert_eq!(evaluate(&hand("Ac 2c 3c 4c 5c")).name(), "Straight flush");
     // An ace-high straight in mixed suits is only a straight
     assert_eq!(evaluate(&hand("As Kd Qs Js 10s")).name(), "Straight");
+}
+
+#[test]
+fn every_five_card_hand_comes_out_as_often_as_it_should() {
+    let deck: Vec<Card> = {
+        let mut deck = Deck::full();
+        std::iter::from_fn(|| deck.deal()).collect()
+    };
+    let mut kinds: BTreeMap<HandRank, usize> = BTreeMap::new();
+    let mut strengths = BTreeSet::new();
+    let mut royal_flushes = 0;
+    // Every way to pick five of the 52, each once
+    for a in 0..52 {
+        for b in a + 1..52 {
+            for c in b + 1..52 {
+                for d in c + 1..52 {
+                    for e in d + 1..52 {
+                        let hand = evaluate(&[deck[a], deck[b], deck[c], deck[d], deck[e]]);
+                        *kinds.entry(hand.rank).or_default() += 1;
+                        royal_flushes += usize::from(hand.is_royal_flush());
+                        strengths.insert(hand);
+                    }
+                }
+            }
+        }
+    }
+    // The well-known counts
+    assert_eq!(
+        kinds,
+        BTreeMap::from([
+            (HandRank::HighCard, 1_302_540),
+            (HandRank::OnePair, 1_098_240),
+            (HandRank::TwoPair, 123_552),
+            (HandRank::ThreeOfAKind, 54_912),
+            (HandRank::Straight, 10_200),
+            (HandRank::Flush, 5_108),
+            (HandRank::FullHouse, 3_744),
+            (HandRank::FourOfAKind, 624),
+            (HandRank::StraightFlush, 40),
+        ])
+    );
+    assert_eq!(royal_flushes, 4);
+    // Hands that tie count once: there are exactly 7,462 different strengths
+    assert_eq!(strengths.len(), 7_462);
 }
