@@ -3,8 +3,10 @@
 use crate::games::cards::{Card, Deck};
 use crate::games::dead_mans_hand::evaluator::{Hand, HandRank, best_of};
 
-// The kinds of hand the hint looks for
+// The kinds of hand the hint looks for: a straight and up. A royal flush is the highest
+// straight flush, and its name says so
 const AIMED_AT: &[HandRank] = &[
+    HandRank::StraightFlush,
     HandRank::FourOfAKind,
     HandRank::FullHouse,
     HandRank::Flush,

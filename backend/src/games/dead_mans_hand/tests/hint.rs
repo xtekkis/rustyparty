@@ -56,3 +56,21 @@ fn three_of_a_kind_aims_for_four_of_a_kind_and_a_full_house() {
         ["Four of a kind", "Full house"]
     );
 }
+
+#[test]
+fn four_of_a_straight_flush_aims_for_it() {
+    // The five or ten of hearts finish it; any heart is a flush, any five or ten a straight
+    assert_eq!(
+        aiming("9h 8h", "7h 6h 2c"),
+        ["Straight flush", "Flush", "Straight"]
+    );
+}
+
+#[test]
+fn four_of_a_royal_flush_aims_for_it_by_name() {
+    // The ace of hearts is a royal flush, the nine a straight flush
+    assert_eq!(
+        aiming("Jh 10h", "Qh Kh 2c"),
+        ["Royal flush", "Straight flush", "Flush", "Straight"]
+    );
+}
