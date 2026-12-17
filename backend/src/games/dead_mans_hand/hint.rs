@@ -4,7 +4,12 @@ use crate::games::cards::{Card, Deck};
 use crate::games::dead_mans_hand::evaluator::{Hand, HandRank, best_of};
 
 // The kinds of hand the hint looks for
-const AIMED_AT: &[HandRank] = &[HandRank::Flush, HandRank::Straight];
+const AIMED_AT: &[HandRank] = &[
+    HandRank::FourOfAKind,
+    HandRank::FullHouse,
+    HandRank::Flush,
+    HandRank::Straight,
+];
 
 // The hands one more shared card could give this player, best first, by name. Only after the
 // flop and after the turn. Worked out from what they can see: every card that isn't in their

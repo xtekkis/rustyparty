@@ -41,3 +41,18 @@ fn three_of_a_suit_is_two_cards_short_of_a_flush() {
 fn a_flush_and_a_straight_draw_aim_for_both_best_first() {
     assert_eq!(aiming("9h 8h", "7h 6c 2h"), ["Flush", "Straight"]);
 }
+
+#[test]
+fn two_pair_aims_for_a_full_house() {
+    // Another king or another seven
+    assert_eq!(aiming("Ks Kd", "7c 7h 2s"), ["Full house"]);
+}
+
+#[test]
+fn three_of_a_kind_aims_for_four_of_a_kind_and_a_full_house() {
+    // The last king, or pairing a seven or a two
+    assert_eq!(
+        aiming("Ks Kd", "Kc 7h 2s"),
+        ["Four of a kind", "Full house"]
+    );
+}
