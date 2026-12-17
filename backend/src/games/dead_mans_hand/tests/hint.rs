@@ -24,3 +24,20 @@ fn four_in_a_row_aims_for_a_straight() {
 fn two_cards_short_of_a_straight_aims_for_nothing() {
     assert_eq!(aiming("9h 2d", "7c 5s Kd"), Vec::<&str>::new());
 }
+
+#[test]
+fn four_of_a_suit_aims_for_a_flush() {
+    assert_eq!(aiming("Ah 8h", "Kh 4h 2c"), ["Flush"]);
+    // Two of yours and two shared after the turn
+    assert_eq!(aiming("Ah 8h", "Kh 4h 2c 9s"), ["Flush"]);
+}
+
+#[test]
+fn three_of_a_suit_is_two_cards_short_of_a_flush() {
+    assert_eq!(aiming("Ah 8h", "Kh 4c 2c"), Vec::<&str>::new());
+}
+
+#[test]
+fn a_flush_and_a_straight_draw_aim_for_both_best_first() {
+    assert_eq!(aiming("9h 8h", "7h 6c 2h"), ["Flush", "Straight"]);
+}
