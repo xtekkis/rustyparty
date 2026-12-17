@@ -1,0 +1,26 @@
+// The hand hint: what one more shared card could give you
+use crate::games::cards::Card;
+use crate::games::dead_mans_hand::hint::aiming_for;
+
+// What a player holding these two cards is aiming for, with these shared cards
+fn aiming(hole: &str, board: &str) -> Vec<&'static str> {
+    let card = |code: &str| -> Card { code.parse().expect("a card") };
+    let hole: Vec<Card> = hole.split(' ').map(card).collect();
+    let board: Vec<Card> = board.split(' ').map(card).collect();
+    aiming_for(&hole.try_into().expect("two cards"), &board)
+}
+
+#[test]
+fn four_in_a_row_aims_for_a_straight() {
+    // A five or a ten finishes it
+    assert_eq!(aiming("9h 8d", "7c 6s 2d"), ["Straight"]);
+    // So can one card in the middle
+    assert_eq!(aiming("9h 7d", "6c 5s Kd"), ["Straight"]);
+    // After the turn too
+    assert_eq!(aiming("9h 8d", "7c 6s 2d Kh"), ["Straight"]);
+}
+
+#[test]
+fn two_cards_short_of_a_straight_aims_for_nothing() {
+    assert_eq!(aiming("9h 2d", "7c 5s Kd"), Vec::<&str>::new());
+}
