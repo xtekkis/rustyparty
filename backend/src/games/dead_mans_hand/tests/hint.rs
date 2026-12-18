@@ -92,3 +92,27 @@ fn a_draw_that_doesnt_use_your_cards_isnt_yours() {
     // With a jack, a ten makes your straight higher than theirs, so it counts
     assert_eq!(aiming("Jc 2d", "9c 8d 7h 6s"), ["Straight"]);
 }
+
+#[test]
+fn each_kind_of_hand_can_be_the_only_one_aimed_for() {
+    // Your cards, the flop, a turn card that adds nothing, and the one kind aimed for
+    let cases = [
+        // High card now, a five or a ten
+        ("9h 8d", "7c 6s 2d", "3c", "Straight"),
+        // High card now, any heart
+        ("Ah 8h", "Kh 4h 2c", "9s", "Flush"),
+        // Two pair now, a king or a seven
+        ("Ks Kd", "7c 7h 2s", "9d", "Full house"),
+        // A full house now, the last king. Another seven is still a full house
+        ("Ks Kd", "Kc 7h 7s", "2d", "Four of a kind"),
+        // A flush now, the five or ten of hearts
+        ("9h 8h", "7h 6h 2h", "Kc", "Straight flush"),
+        // A king-high straight flush now, the ace of hearts
+        ("Jh 10h", "Qh Kh 9h", "2c", "Royal flush"),
+    ];
+    for (hole, flop, turn, kind) in cases {
+        assert_eq!(aiming(hole, flop), [kind], "{hole} on {flop}");
+        let after_turn = format!("{flop} {turn}");
+        assert_eq!(aiming(hole, &after_turn), [kind], "{hole} on {after_turn}");
+    }
+}
