@@ -5,8 +5,8 @@ use crate::games::dead_mans_hand::hint::aiming_for;
 // What a player holding these two cards is aiming for, with these shared cards
 fn aiming(hole: &str, board: &str) -> Vec<&'static str> {
     let card = |code: &str| -> Card { code.parse().expect("a card") };
-    let hole: Vec<Card> = hole.split(' ').map(card).collect();
-    let board: Vec<Card> = board.split(' ').map(card).collect();
+    let hole: Vec<Card> = hole.split_whitespace().map(card).collect();
+    let board: Vec<Card> = board.split_whitespace().map(card).collect();
     aiming_for(&hole.try_into().expect("two cards"), &board)
 }
 
@@ -115,4 +115,22 @@ fn each_kind_of_hand_can_be_the_only_one_aimed_for() {
         let after_turn = format!("{flop} {turn}");
         assert_eq!(aiming(hole, &after_turn), [kind], "{hole} on {after_turn}");
     }
+}
+
+#[test]
+fn draws_on_the_shared_cards_alone_are_ignored() {
+    // Four hearts in a row shared: the straight flush, a flush and a straight are everyone's
+    assert_eq!(aiming("Kc 2d", "9h 8h 7h 6h"), Vec::<&str>::new());
+    // Two pair shared: a seven or a two is a full house for everyone
+    assert_eq!(aiming("4c 3d", "7c 7h 2s 2d"), Vec::<&str>::new());
+    // Three sevens shared: the last seven is everyone's, but pairing your three or two is yours
+    assert_eq!(aiming("3c 2d", "7c 7h 7s Kd"), ["Full house"]);
+}
+
+#[test]
+fn nothing_is_aimed_for_before_the_flop_or_after_the_river() {
+    // Before the flop there are no shared cards to build on
+    assert_eq!(aiming("9h 8h", ""), Vec::<&str>::new());
+    // After the river there are no more cards to come
+    assert_eq!(aiming("Ah 8h", "Kh 4h 2c 9s 3d"), Vec::<&str>::new());
 }
