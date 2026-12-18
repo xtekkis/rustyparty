@@ -74,3 +74,21 @@ fn four_of_a_royal_flush_aims_for_it_by_name() {
         ["Royal flush", "Straight flush", "Flush", "Straight"]
     );
 }
+
+#[test]
+fn a_kind_of_hand_you_already_have_isnt_aimed_for() {
+    // A flush already: another heart or a higher flush isn't news
+    assert_eq!(aiming("Ah 8h", "Kh 4h 2h"), Vec::<&str>::new());
+    // A straight already: a ten for a higher straight isn't news either
+    assert_eq!(aiming("9h 8d", "7c 6s 5d"), Vec::<&str>::new());
+    // But a straight that can become a straight flush still aims for it
+    assert_eq!(aiming("9h 8h", "7h 6h 5d"), ["Straight flush", "Flush"]);
+}
+
+#[test]
+fn a_draw_that_doesnt_use_your_cards_isnt_yours() {
+    // Four in a row shared after the turn: a five or a ten is a straight for everyone
+    assert_eq!(aiming("Kc 2d", "9c 8d 7h 6s"), Vec::<&str>::new());
+    // With a jack, a ten makes your straight higher than theirs, so it counts
+    assert_eq!(aiming("Jc 2d", "9c 8d 7h 6s"), ["Straight"]);
+}

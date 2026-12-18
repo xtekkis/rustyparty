@@ -15,18 +15,29 @@ const AIMED_AT: &[HandRank] = &[
 
 // The hands one more shared card could give this player, best first, by name. Only after the
 // flop and after the turn. Worked out from what they can see: every card that isn't in their
-// hand or on the table. Never the real deck, which would give away other players' cards
+// hand or on the table. Never the real deck, which would give away other players' cards.
+// A draw only counts if it beats the hand they have, and if their own cards are part of it
 pub fn aiming_for(hole: &[Card; 2], board: &[Card]) -> Vec<&'static str> {
     if !(3..=4).contains(&board.len()) {
         return Vec::new();
     }
     let seen: Vec<Card> = hole.iter().chain(board).copied().collect();
+    let Some(current) = best_of(&seen).map(|best| best.hand) else {
+        return Vec::new();
+    };
     let mut draws: Vec<Hand> = unseen(&seen)
         .filter_map(|card| {
             let mut cards = seen.clone();
             cards.push(card);
             let hand = best_of(&cards)?.hand;
-            AIMED_AT.contains(&hand.rank).then_some(hand)
+            // A better kind of hand than now. A higher straight when you have one isn't news
+            let beats_yours = hand > current && hand.name() != current.name();
+            // The shared cards and this one on their own, once that's five cards (after the
+            // turn). If they're as good, the draw is everyone's, not yours
+            let mut shared = board.to_vec();
+            shared.push(card);
+            let uses_yours = best_of(&shared).is_none_or(|everyones| hand > everyones.hand);
+            (AIMED_AT.contains(&hand.rank) && beats_yours && uses_yours).then_some(hand)
         })
         .collect();
     draws.sort_unstable_by(|a, b| b.cmp(a));
