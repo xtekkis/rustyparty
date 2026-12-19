@@ -5,6 +5,8 @@ pub mod evaluator;
 pub mod hint;
 // Game length and the hand hint, as the host set them
 pub mod settings;
+// The table: who sits where, and their chips
+pub mod state;
 
 #[cfg(test)]
 mod tests;
@@ -14,6 +16,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
+use state::{Seat, seat_players};
 
 use super::{Game, GameCtx, GameError, GameInfo, PlayerId, Settings, TimerId};
 
@@ -39,22 +42,37 @@ pub fn info() -> GameInfo {
 }
 
 fn create(settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
-    Box::new(DeadMansHand {
-        length: game_length(settings),
-        hint: hand_hint(settings),
-    })
+    Box::new(DeadMansHand::new(
+        game_length(settings),
+        hand_hint(settings),
+    ))
 }
 
-// The game at the table. Seats, chips and hands come in the next steps
+// The game at the table. Betting and hands come in the next steps
 pub struct DeadMansHand {
     // How long until the last hand
     length: Duration,
     // How much each player is told about their own cards
     hint: HandHint,
+    // Clockwise round the table, the order the turns go
+    seats: Vec<Seat>,
+}
+
+impl DeadMansHand {
+    // A game nobody has sat down at yet
+    fn new(length: Duration, hint: HandHint) -> DeadMansHand {
+        DeadMansHand {
+            length,
+            hint,
+            seats: Vec::new(),
+        }
+    }
 }
 
 impl Game for DeadMansHand {
-    fn start(&mut self, _players: &[PlayerId], _ctx: &mut GameCtx) {}
+    fn start(&mut self, players: &[PlayerId], _ctx: &mut GameCtx) {
+        self.seats = seat_players(players);
+    }
 
     fn handle_action(
         &mut self,
