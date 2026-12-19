@@ -225,6 +225,14 @@ impl SettingValue {
             SettingValue::Choice(_) => None,
         }
     }
+
+    // The id of the choice, if this is a choice setting
+    pub fn choice(self) -> Option<&'static str> {
+        match self {
+            SettingValue::Choice(id) => Some(id),
+            SettingValue::Number(_) => None,
+        }
+    }
 }
 
 // One game's settings by setting id, every one filled in

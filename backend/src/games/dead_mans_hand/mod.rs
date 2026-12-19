@@ -3,6 +3,8 @@
 pub mod evaluator;
 // What a player has, and what one more shared card could give them
 pub mod hint;
+// Game length and the hand hint, as the host set them
+pub mod settings;
 
 #[cfg(test)]
 mod tests;
@@ -10,6 +12,8 @@ mod tests;
 use std::time::Duration;
 
 use serde_json::{Value, json};
+
+use settings::{HandHint, SETTINGS, game_length, hand_hint};
 
 use super::{Game, GameCtx, GameError, GameInfo, PlayerId, Settings, TimerId};
 
@@ -29,18 +33,25 @@ pub fn info() -> GameInfo {
         max_players: MAX_PLAYERS,
         // No deck to pick, so no deck vote
         decks: &[],
-        settings: &[],
+        settings: SETTINGS,
         create,
     }
 }
 
-fn create(_settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
-    Box::new(DeadMansHand::default())
+fn create(settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
+    Box::new(DeadMansHand {
+        length: game_length(settings),
+        hint: hand_hint(settings),
+    })
 }
 
 // The game at the table. Seats, chips and hands come in the next steps
-#[derive(Default)]
-pub struct DeadMansHand {}
+pub struct DeadMansHand {
+    // How long until the last hand
+    length: Duration,
+    // How much each player is told about their own cards
+    hint: HandHint,
+}
 
 impl Game for DeadMansHand {
     fn start(&mut self, _players: &[PlayerId], _ctx: &mut GameCtx) {}
