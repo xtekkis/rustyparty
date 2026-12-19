@@ -1,6 +1,7 @@
 // Dead Man's Hand tests, one file per part of the game. The helpers they share are here
 use super::*;
 
+mod chips;
 mod evaluator;
 mod hint;
 mod ledger;

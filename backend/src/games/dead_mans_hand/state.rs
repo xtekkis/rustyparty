@@ -1,4 +1,5 @@
-// The table: who sits where, and their chips
+// The table: who sits where, their chips and the pot
+use super::ledger::{Entry, Ledger, Place, Reason};
 use crate::games::PlayerId;
 
 // Play chips, always whole
@@ -10,17 +11,81 @@ pub const STARTING_CHIPS: Chips = 2000;
 #[derive(Debug, PartialEq)]
 pub struct Seat {
     pub player: PlayerId,
-    // What they have in front of them, not counting what's in the pot
-    pub stack: Chips,
+    // Private, so only Table::move_chips can change it
+    stack: Chips,
 }
 
-// A seat for each player in the order they joined the room, all with the same chips
-pub fn seat_players(players: &[PlayerId]) -> Vec<Seat> {
-    players
-        .iter()
-        .map(|&player| Seat {
-            player,
-            stack: STARTING_CHIPS,
-        })
-        .collect()
+impl Seat {
+    // What they have in front of them, not counting what's in the pot
+    pub fn stack(&self) -> Chips {
+        self.stack
+    }
+}
+
+// Why chips couldn't move
+#[derive(Debug, PartialEq)]
+pub enum MoveError {
+    NotEnoughChips,
+    NoSeat,
+}
+
+#[derive(Debug, Default)]
+pub struct Table {
+    // Clockwise, the order the turns go
+    seats: Vec<Seat>,
+    pot: Chips,
+    ledger: Ledger,
+}
+
+impl Table {
+    // Seats everyone in the order they joined the room, with the same chips each
+    pub fn seat_everyone(&mut self, players: &[PlayerId]) {
+        for &player in players {
+            self.seats.push(Seat { player, stack: 0 });
+            self.move_chips(Reason::Start { to: player }, STARTING_CHIPS)
+                .expect("they just sat down");
+        }
+    }
+
+    pub fn seats(&self) -> &[Seat] {
+        &self.seats
+    }
+
+    pub fn pot(&self) -> Chips {
+        self.pot
+    }
+
+    pub fn ledger(&self) -> &Ledger {
+        &self.ledger
+    }
+
+    // The only way chips move: the stacks and the pot change, and the ledger says why.
+    // If it can't be done, nothing changes
+    pub fn move_chips(&mut self, reason: Reason, chips: Chips) -> Result<(), MoveError> {
+        let (from, to) = reason.route();
+        // Looked up before anything is taken, so chips never leave one place without arriving
+        self.held_at(to)?;
+        if let Some(held) = self.held_at(from)? {
+            *held = held.checked_sub(chips).ok_or(MoveError::NotEnoughChips)?;
+        }
+        if let Some(held) = self.held_at(to)? {
+            *held += chips;
+        }
+        self.ledger.record(Entry { reason, chips });
+        Ok(())
+    }
+
+    // The chips in one place. None for the bank, which never runs out
+    fn held_at(&mut self, place: Place) -> Result<Option<&mut Chips>, MoveError> {
+        match place {
+            Place::Bank => Ok(None),
+            Place::Pot => Ok(Some(&mut self.pot)),
+            Place::Player(player) => self
+                .seats
+                .iter_mut()
+                .find(|seat| seat.player == player)
+                .map(|seat| Some(&mut seat.stack))
+                .ok_or(MoveError::NoSeat),
+        }
+    }
 }

@@ -7,7 +7,7 @@ pub mod hint;
 pub mod ledger;
 // Game length and the hand hint, as the host set them
 pub mod settings;
-// The table: who sits where, and their chips
+// The table: who sits where, their chips and the pot
 pub mod state;
 
 #[cfg(test)]
@@ -18,7 +18,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
-use state::{Seat, seat_players};
+use state::Table;
 
 use super::{Game, GameCtx, GameError, GameInfo, PlayerId, Settings, TimerId};
 
@@ -56,8 +56,7 @@ pub struct DeadMansHand {
     length: Duration,
     // How much each player is told about their own cards
     hint: HandHint,
-    // Clockwise round the table, the order the turns go
-    seats: Vec<Seat>,
+    table: Table,
 }
 
 impl DeadMansHand {
@@ -66,14 +65,14 @@ impl DeadMansHand {
         DeadMansHand {
             length,
             hint,
-            seats: Vec::new(),
+            table: Table::default(),
         }
     }
 }
 
 impl Game for DeadMansHand {
     fn start(&mut self, players: &[PlayerId], _ctx: &mut GameCtx) {
-        self.seats = seat_players(players);
+        self.table.seat_everyone(players);
     }
 
     fn handle_action(
