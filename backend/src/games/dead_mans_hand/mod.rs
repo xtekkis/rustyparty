@@ -3,6 +3,8 @@
 pub mod evaluator;
 // What a player has, and what one more shared card could give them
 pub mod hint;
+// Every move of chips, in order
+pub mod ledger;
 // Game length and the hand hint, as the host set them
 pub mod settings;
 // The table: who sits where, and their chips
