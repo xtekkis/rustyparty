@@ -1,6 +1,8 @@
 // Dead Man's Hand tests, one file per part of the game. The helpers they share are here
 use super::*;
+use rand::SeedableRng;
 
+mod button;
 mod chips;
 mod evaluator;
 mod hint;
@@ -9,9 +11,18 @@ mod seats;
 mod settings;
 mod setup;
 
-// A normal game with these players at the table
+// A normal game with these players at the table, the same every run
 fn started_game(players: &[PlayerId]) -> DeadMansHand {
-    let mut game = DeadMansHand::new(Duration::from_secs(40 * 60), HandHint::HandAndAiming);
+    started_with_seed(players, 1)
+}
+
+// The same, with its own luck
+fn started_with_seed(players: &[PlayerId], seed: u64) -> DeadMansHand {
+    let mut game = DeadMansHand::new(
+        Duration::from_secs(40 * 60),
+        HandHint::HandAndAiming,
+        StdRng::seed_from_u64(seed),
+    );
     game.start(players, &mut GameCtx::default());
     game
 }

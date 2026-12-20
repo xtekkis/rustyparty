@@ -15,11 +15,13 @@ mod tests;
 
 use std::time::Duration;
 
+use rand::rngs::StdRng;
 use serde_json::{Value, json};
 
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
 use state::Table;
 
+use super::cards::shuffling_rng;
 use super::{Game, GameCtx, GameError, GameInfo, PlayerId, Settings, TimerId};
 
 const MIN_PLAYERS: usize = 2;
@@ -47,6 +49,7 @@ fn create(settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
     Box::new(DeadMansHand::new(
         game_length(settings),
         hand_hint(settings),
+        shuffling_rng(),
     ))
 }
 
@@ -59,17 +62,25 @@ pub struct DeadMansHand {
     table: Table,
     // Set once the chips stop adding up, so the whole ledger is only logged once
     chips_are_off: bool,
+    // Picks the first button. Tests pass a seeded one
+    rng: StdRng,
 }
 
 impl DeadMansHand {
     // A game nobody has sat down at yet
-    fn new(length: Duration, hint: HandHint) -> DeadMansHand {
+    fn new(length: Duration, hint: HandHint, rng: StdRng) -> DeadMansHand {
         DeadMansHand {
             length,
             hint,
             table: Table::default(),
             chips_are_off: false,
+            rng,
         }
+    }
+
+    // Everything that happens before the first player acts. Only the button so far
+    fn start_hand(&mut self) {
+        self.table.move_button(&mut self.rng);
     }
 
     // What the player asked for. Nothing can be done yet
@@ -98,6 +109,7 @@ impl DeadMansHand {
 impl Game for DeadMansHand {
     fn start(&mut self, players: &[PlayerId], _ctx: &mut GameCtx) {
         self.table.seat_everyone(players);
+        self.start_hand();
         self.check_chips();
     }
 

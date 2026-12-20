@@ -1,4 +1,7 @@
 // The table: who sits where, their chips and the pot
+use rand::Rng;
+use rand::seq::IteratorRandom;
+
 use super::ledger::{Entry, Ledger, Place, Reason};
 use crate::games::PlayerId;
 
@@ -33,6 +36,8 @@ pub enum MoveError {
 pub struct Table {
     // Clockwise, the order the turns go
     seats: Vec<Seat>,
+    // Which seat has the dealer button. None until the first hand
+    button: Option<usize>,
     pot: Chips,
     ledger: Ledger,
 }
@@ -49,6 +54,19 @@ impl Table {
 
     pub fn seats(&self) -> &[Seat] {
         &self.seats
+    }
+
+    // Who has the dealer button
+    pub fn button(&self) -> Option<PlayerId> {
+        Some(self.seats.get(self.button?)?.player)
+    }
+
+    // The button for the next hand: one seat clockwise, or any seat for the first hand
+    pub fn move_button(&mut self, rng: &mut impl Rng) {
+        self.button = match self.button {
+            Some(seat) => Some((seat + 1) % self.seats.len()),
+            None => (0..self.seats.len()).choose(rng),
+        };
     }
 
     pub fn pot(&self) -> Chips {
