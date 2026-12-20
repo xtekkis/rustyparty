@@ -56,6 +56,23 @@ fn the_blinds_move_with_the_button() {
 }
 
 #[test]
+fn with_two_players_the_button_pays_the_small_blind() {
+    let mut game = started_game(&[4, 1]);
+    let order = from_the_button(&game);
+    assert_eq!(blinds_paid(&game), [(order[0], 10), (order[1], 20)]);
+    // They swap for the next hand
+    game.start_hand();
+    assert_eq!(blinds_paid(&game)[2..], [(order[1], 10), (order[0], 20)]);
+}
+
+#[test]
+fn with_three_players_the_button_pays_nothing() {
+    let game = started_game(&[4, 1, 7]);
+    let order = from_the_button(&game);
+    assert_eq!(blinds_paid(&game), [(order[1], 10), (order[2], 20)]);
+}
+
+#[test]
 fn a_player_short_of_the_blind_pays_all_they_have() {
     let mut game = started_game(&[4, 1, 7, 2]);
     // The big blind of the next hand, left with 5 chips
