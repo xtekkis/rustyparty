@@ -59,6 +59,18 @@ impl Table {
         &self.ledger
     }
 
+    // Whether the stacks and the pot hold exactly the chips the ledger says they should
+    pub fn chips_add_up(&self) -> bool {
+        let stacks: i64 = self.seats.iter().map(|seat| i64::from(seat.stack)).sum();
+        stacks + i64::from(self.pot) == self.ledger.chips_in_play()
+    }
+
+    // Takes chips from the first seat without a ledger entry, the bug chips_add_up looks for
+    #[cfg(test)]
+    pub fn lose_chips(&mut self, chips: Chips) {
+        self.seats[0].stack -= chips;
+    }
+
     // The only way chips move: the stacks and the pot change, and the ledger says why.
     // If it can't be done, nothing changes
     pub fn move_chips(&mut self, reason: Reason, chips: Chips) -> Result<(), MoveError> {

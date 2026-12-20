@@ -67,4 +67,16 @@ impl Ledger {
     pub fn entries(&self) -> &[Entry] {
         &self.entries
     }
+
+    // How many chips should be on the table: all the bank handed out, less what it took back
+    pub fn chips_in_play(&self) -> i64 {
+        self.entries
+            .iter()
+            .map(|entry| match entry.reason.route() {
+                (Place::Bank, _) => i64::from(entry.chips),
+                (_, Place::Bank) => -i64::from(entry.chips),
+                _ => 0,
+            })
+            .sum()
+    }
 }

@@ -27,6 +27,7 @@ fn every_move_changes_the_stacks_and_the_pot() {
         assert_eq!(chips_at(&table), after, "{reason:?}");
         let last = table.ledger().entries().last().unwrap();
         assert_eq!((last.reason, last.chips), (reason, chips));
+        assert!(table.chips_add_up(), "{reason:?}");
     }
 }
 
@@ -52,5 +53,46 @@ fn a_move_that_cant_be_done_changes_nothing() {
         assert_eq!(table.move_chips(reason, chips), Err(error), "{reason:?}");
         assert_eq!(chips_at(&table), (2000, 2000, 0), "{reason:?}");
         assert_eq!(table.ledger().entries().len(), entries, "{reason:?}");
+    }
+}
+
+#[test]
+fn a_lost_chip_is_noticed() {
+    let mut table = started_game(&[1, 2]).table;
+    assert!(table.chips_add_up());
+    table.lose_chips(1);
+    assert!(!table.chips_add_up());
+}
+
+// Something that happens in a game
+type Event = fn(&mut DeadMansHand);
+
+#[test]
+fn the_chips_are_checked_after_everything_that_happens() {
+    let events: [(&str, Event); 4] = [
+        ("an action", |game| {
+            let action = json!({ "kind": "dance" });
+            let result = game.handle_action(1, action, &mut GameCtx::default());
+            assert_eq!(result.unwrap_err().code, "unknown_action");
+        }),
+        ("a timer", |game| {
+            game.handle_timer(1, &mut GameCtx::default());
+        }),
+        ("a late joiner", |game| {
+            game.player_joined(3, &mut GameCtx::default());
+        }),
+        ("someone leaving", |game| {
+            game.player_left(2, &mut GameCtx::default());
+        }),
+    ];
+    for (name, event) in events {
+        let mut game = started_game(&[1, 2]);
+        event(&mut game);
+        assert!(!game.chips_are_off, "{name}");
+
+        let mut game = started_game(&[1, 2]);
+        game.table.lose_chips(1);
+        event(&mut game);
+        assert!(game.chips_are_off, "{name}");
     }
 }

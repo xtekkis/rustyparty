@@ -57,6 +57,8 @@ pub struct DeadMansHand {
     // How much each player is told about their own cards
     hint: HandHint,
     table: Table,
+    // Set once the chips stop adding up, so the whole ledger is only logged once
+    chips_are_off: bool,
 }
 
 impl DeadMansHand {
@@ -66,16 +68,12 @@ impl DeadMansHand {
             length,
             hint,
             table: Table::default(),
+            chips_are_off: false,
         }
     }
-}
 
-impl Game for DeadMansHand {
-    fn start(&mut self, players: &[PlayerId], _ctx: &mut GameCtx) {
-        self.table.seat_everyone(players);
-    }
-
-    fn handle_action(
+    // What the player asked for. Nothing can be done yet
+    fn act(
         &mut self,
         _player: PlayerId,
         _action: Value,
@@ -87,11 +85,45 @@ impl Game for DeadMansHand {
         })
     }
 
-    fn handle_timer(&mut self, _timer: TimerId, _ctx: &mut GameCtx) {}
+    // Runs after everything that happens in the game. The chips should always add up, so this
+    // failing means there's a bug. The game goes on, and the log has every move to find it with
+    fn check_chips(&mut self) {
+        if !self.chips_are_off && !self.table.chips_add_up() {
+            self.chips_are_off = true;
+            tracing::error!("Dead Man's Hand chips don't add up: {:?}", self.table);
+        }
+    }
+}
 
-    fn player_joined(&mut self, _player: PlayerId, _ctx: &mut GameCtx) {}
+impl Game for DeadMansHand {
+    fn start(&mut self, players: &[PlayerId], _ctx: &mut GameCtx) {
+        self.table.seat_everyone(players);
+        self.check_chips();
+    }
 
-    fn player_left(&mut self, _player: PlayerId, _ctx: &mut GameCtx) {}
+    fn handle_action(
+        &mut self,
+        player: PlayerId,
+        action: Value,
+        ctx: &mut GameCtx,
+    ) -> Result<(), GameError> {
+        let result = self.act(player, action, ctx);
+        // Even when it was refused, which shouldn't have moved anything
+        self.check_chips();
+        result
+    }
+
+    fn handle_timer(&mut self, _timer: TimerId, _ctx: &mut GameCtx) {
+        self.check_chips();
+    }
+
+    fn player_joined(&mut self, _player: PlayerId, _ctx: &mut GameCtx) {
+        self.check_chips();
+    }
+
+    fn player_left(&mut self, _player: PlayerId, _ctx: &mut GameCtx) {
+        self.check_chips();
+    }
 
     fn view_for(&self, _player: PlayerId) -> Value {
         json!({})
