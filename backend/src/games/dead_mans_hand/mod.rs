@@ -1,4 +1,6 @@
 // Dead Man's Hand: no-limit Texas Hold'em with play chips, where going broke isn't the end
+// The blinds, and what players can do on their turn
+mod betting;
 // Which hand wins
 pub mod evaluator;
 // What a player has, and what one more shared card could give them
@@ -18,6 +20,7 @@ use std::time::Duration;
 use rand::rngs::StdRng;
 use serde_json::{Value, json};
 
+use betting::{Blinds, FIRST_BLINDS};
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
 use state::Table;
 
@@ -60,6 +63,7 @@ pub struct DeadMansHand {
     // How much each player is told about their own cards
     hint: HandHint,
     table: Table,
+    blinds: Blinds,
     // Set once the chips stop adding up, so the whole ledger is only logged once
     chips_are_off: bool,
     // Picks the first button. Tests pass a seeded one
@@ -73,14 +77,16 @@ impl DeadMansHand {
             length,
             hint,
             table: Table::default(),
+            blinds: FIRST_BLINDS,
             chips_are_off: false,
             rng,
         }
     }
 
-    // Everything that happens before the first player acts. Only the button so far
+    // Everything that happens before the first player acts
     fn start_hand(&mut self) {
         self.table.move_button(&mut self.rng);
+        self.post_blinds();
     }
 
     // What the player asked for. Nothing can be done yet

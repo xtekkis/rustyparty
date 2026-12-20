@@ -11,7 +11,7 @@ fn chips_at(table: &Table) -> (Chips, Chips, Chips) {
 
 #[test]
 fn every_move_changes_the_stacks_and_the_pot() {
-    let mut table = started_game(&[1, 2]).table;
+    let mut table = seated_table(&[1, 2]);
     let moves = [
         (Reason::Blind { from: 1 }, 10, (1990, 2000, 10)),
         (Reason::Bet { from: 2 }, 50, (1990, 1950, 60)),
@@ -33,14 +33,14 @@ fn every_move_changes_the_stacks_and_the_pot() {
 
 #[test]
 fn a_whole_stack_can_go_in() {
-    let mut table = started_game(&[1, 2]).table;
+    let mut table = seated_table(&[1, 2]);
     table.move_chips(Reason::Bet { from: 1 }, 2000).unwrap();
     assert_eq!(chips_at(&table), (0, 2000, 2000));
 }
 
 #[test]
 fn a_move_that_cant_be_done_changes_nothing() {
-    let mut table = started_game(&[1, 2]).table;
+    let mut table = seated_table(&[1, 2]);
     let moves = [
         (Reason::Bet { from: 1 }, 2001, MoveError::NotEnoughChips),
         (Reason::Win { to: 1 }, 1, MoveError::NotEnoughChips),
@@ -58,7 +58,7 @@ fn a_move_that_cant_be_done_changes_nothing() {
 
 #[test]
 fn a_lost_chip_is_noticed() {
-    let mut table = started_game(&[1, 2]).table;
+    let mut table = seated_table(&[1, 2]);
     assert!(table.chips_add_up());
     table.lose_chips(1);
     assert!(!table.chips_add_up());

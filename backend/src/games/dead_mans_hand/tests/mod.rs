@@ -2,6 +2,7 @@
 use super::*;
 use rand::SeedableRng;
 
+mod blinds;
 mod button;
 mod chips;
 mod evaluator;
@@ -10,6 +11,13 @@ mod ledger;
 mod seats;
 mod settings;
 mod setup;
+
+// Players who just sat down, before the first hand
+fn seated_table(players: &[PlayerId]) -> Table {
+    let mut table = Table::default();
+    table.seat_everyone(players);
+    table
+}
 
 // A normal game with these players at the table, the same every run
 fn started_game(players: &[PlayerId]) -> DeadMansHand {

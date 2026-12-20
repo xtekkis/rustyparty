@@ -61,6 +61,11 @@ impl Table {
         Some(self.seats.get(self.button?)?.player)
     }
 
+    // The seat this many steps clockwise from the button
+    pub fn seat_after_button(&self, steps: usize) -> Option<&Seat> {
+        self.seats.get((self.button? + steps) % self.seats.len())
+    }
+
     // The button for the next hand: one seat clockwise, or any seat for the first hand
     pub fn move_button(&mut self, rng: &mut impl Rng) {
         self.button = match self.button {
