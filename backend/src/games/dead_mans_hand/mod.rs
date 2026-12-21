@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 
 use betting::{Blinds, FIRST_BLINDS};
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
-use state::Table;
+use state::{Chips, Table};
 
 use super::cards::{Card, Deck, shuffling_rng};
 use super::{Game, GameCtx, GameError, GameInfo, PlayerId, Settings, TimerId};
@@ -65,6 +65,7 @@ fn create(settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Action {
     Fold,
+    Check,
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -87,6 +88,10 @@ pub struct DeadMansHand {
     turn: Option<PlayerId>,
     // Out of this hand
     folded: HashSet<PlayerId>,
+    // What each player has put in during this betting round
+    round_bets: HashMap<PlayerId, Chips>,
+    // What everyone still in has to put in this round to stay in
+    bet_to_match: Chips,
 }
 
 impl DeadMansHand {
@@ -103,6 +108,8 @@ impl DeadMansHand {
             hole_cards: HashMap::new(),
             turn: None,
             folded: HashSet::new(),
+            round_bets: HashMap::new(),
+            bet_to_match: 0,
         }
     }
 
@@ -130,6 +137,7 @@ impl DeadMansHand {
         };
         match action {
             Action::Fold => self.fold(player),
+            Action::Check => self.check(player),
         }
     }
 

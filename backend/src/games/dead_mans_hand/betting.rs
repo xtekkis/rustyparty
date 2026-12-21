@@ -23,16 +23,35 @@ impl DeadMansHand {
     // The small blind and then the big blind, in the next seat.
     // Someone with fewer chips than that pays all they have
     pub(super) fn post_blinds(&mut self) {
+        self.round_bets.clear();
         let small = self.small_blind_steps();
         for (steps, blind) in [(small, self.blinds.small), (small + 1, self.blinds.big)] {
             let Some(seat) = self.table.seat_after_button(steps) else {
                 return;
             };
             let (player, chips) = (seat.player, blind.min(seat.stack()));
-            self.table
-                .move_chips(Reason::Blind { from: player }, chips)
-                .expect("never more than their stack");
+            self.put_in(player, chips, true);
         }
+        // The full big blind, even when the player in it was short
+        self.bet_to_match = self.blinds.big;
+    }
+
+    // Chips from a player into the pot, as a blind or a bet, counted as theirs this round
+    fn put_in(&mut self, player: PlayerId, chips: Chips, blind: bool) {
+        let reason = if blind {
+            Reason::Blind { from: player }
+        } else {
+            Reason::Bet { from: player }
+        };
+        self.table
+            .move_chips(reason, chips)
+            .expect("never more than their stack");
+        *self.round_bets.entry(player).or_default() += chips;
+    }
+
+    // What this player has bet this betting round
+    pub(super) fn bet_of(&self, player: PlayerId) -> Chips {
+        self.round_bets.get(&player).copied().unwrap_or_default()
     }
 
     // Before the flop the player after the big blind goes first. Heads-up that's the button
@@ -48,6 +67,19 @@ impl DeadMansHand {
     pub(super) fn fold(&mut self, player: PlayerId) -> Result<(), GameError> {
         self.check_turn(player)?;
         self.folded.insert(player);
+        self.pass_turn();
+        Ok(())
+    }
+
+    // Passing without betting, only when there's nothing more to put in
+    pub(super) fn check(&mut self, player: PlayerId) -> Result<(), GameError> {
+        self.check_turn(player)?;
+        if self.bet_of(player) < self.bet_to_match {
+            return Err(GameError {
+                code: "cannot_check",
+                message: "There's a bet to call",
+            });
+        }
         self.pass_turn();
         Ok(())
     }
