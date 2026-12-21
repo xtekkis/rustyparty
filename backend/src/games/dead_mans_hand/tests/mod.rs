@@ -5,6 +5,7 @@ use rand::SeedableRng;
 mod blinds;
 mod button;
 mod chips;
+mod dealing;
 mod evaluator;
 mod hint;
 mod ledger;

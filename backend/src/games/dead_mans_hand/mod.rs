@@ -1,6 +1,8 @@
 // Dead Man's Hand: no-limit Texas Hold'em with play chips, where going broke isn't the end
 // The blinds, and what players can do on their turn
 mod betting;
+// Shuffling and dealing the cards
+mod dealing;
 // Which hand wins
 pub mod evaluator;
 // What a player has, and what one more shared card could give them
@@ -15,6 +17,7 @@ pub mod state;
 #[cfg(test)]
 mod tests;
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use rand::rngs::StdRng;
@@ -24,7 +27,7 @@ use betting::{Blinds, FIRST_BLINDS};
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
 use state::Table;
 
-use super::cards::shuffling_rng;
+use super::cards::{Card, Deck, shuffling_rng};
 use super::{Game, GameCtx, GameError, GameInfo, PlayerId, Settings, TimerId};
 
 const MIN_PLAYERS: usize = 2;
@@ -66,8 +69,12 @@ pub struct DeadMansHand {
     blinds: Blinds,
     // Set once the chips stop adding up, so the whole ledger is only logged once
     chips_are_off: bool,
-    // Picks the first button. Tests pass a seeded one
+    // Picks the first button and shuffles. Tests pass a seeded one
     rng: StdRng,
+    // The cards not dealt yet this hand. Nobody ever sees them
+    deck: Deck,
+    // Each player's two cards this hand, for nobody else's eyes
+    hole_cards: HashMap<PlayerId, [Card; 2]>,
 }
 
 impl DeadMansHand {
@@ -80,6 +87,8 @@ impl DeadMansHand {
             blinds: FIRST_BLINDS,
             chips_are_off: false,
             rng,
+            deck: Deck::full(),
+            hole_cards: HashMap::new(),
         }
     }
 
@@ -87,6 +96,7 @@ impl DeadMansHand {
     fn start_hand(&mut self) {
         self.table.move_button(&mut self.rng);
         self.post_blinds();
+        self.deal_hole_cards();
     }
 
     // What the player asked for. Nothing can be done yet
