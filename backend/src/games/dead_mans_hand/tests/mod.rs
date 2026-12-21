@@ -7,6 +7,7 @@ mod button;
 mod chips;
 mod dealing;
 mod evaluator;
+mod fold;
 mod hint;
 mod ledger;
 mod seats;
@@ -43,4 +44,9 @@ fn from_the_button(game: &DeadMansHand) -> Vec<PlayerId> {
         .filter_map(|steps| game.table.seat_after_button(steps))
         .map(|seat| seat.player)
         .collect()
+}
+
+// This player sends an action
+fn send(game: &mut DeadMansHand, player: PlayerId, action: Value) -> Result<(), GameError> {
+    game.handle_action(player, action, &mut GameCtx::default())
 }

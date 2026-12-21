@@ -1,7 +1,8 @@
-// Betting: the blinds and whose turn it is
+// Betting: the blinds, whose turn it is and what they can do
 use super::DeadMansHand;
 use super::ledger::Reason;
 use super::state::Chips;
+use crate::games::{GameError, PlayerId};
 
 // The two bets that are paid before anyone sees their cards
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,5 +42,45 @@ impl DeadMansHand {
             .table
             .seat_after_button(after_big_blind)
             .map(|seat| seat.player);
+    }
+
+    // Giving up the hand and any chips already in the pot
+    pub(super) fn fold(&mut self, player: PlayerId) -> Result<(), GameError> {
+        self.check_turn(player)?;
+        self.folded.insert(player);
+        self.pass_turn();
+        Ok(())
+    }
+
+    fn check_turn(&self, player: PlayerId) -> Result<(), GameError> {
+        if self.turn == Some(player) {
+            Ok(())
+        } else {
+            Err(GameError {
+                code: "not_your_turn",
+                message: "It isn't your turn",
+            })
+        }
+    }
+
+    // Dealt in this hand and hasn't folded
+    fn still_in(&self, player: PlayerId) -> bool {
+        self.hole_cards.contains_key(&player) && !self.folded.contains(&player)
+    }
+
+    // To the next player clockwise who's still in. Once everyone else has folded, nobody acts:
+    // the hand is over
+    pub(super) fn pass_turn(&mut self) {
+        let Some(current) = self.turn else {
+            return;
+        };
+        let seats = self.table.seats().iter();
+        let players_in = seats.filter(|seat| self.still_in(seat.player)).count();
+        self.turn = if players_in < 2 {
+            None
+        } else {
+            let mut next = self.table.clockwise_after(current).into_iter();
+            next.find(|&player| self.still_in(player))
+        };
     }
 }

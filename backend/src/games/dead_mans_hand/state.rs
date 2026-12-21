@@ -66,6 +66,17 @@ impl Table {
         self.seats.get((self.button? + steps) % self.seats.len())
     }
 
+    // Everyone once round the table, starting after this player and ending with them
+    pub fn clockwise_after(&self, player: PlayerId) -> Vec<PlayerId> {
+        let Some(seat) = self.seats.iter().position(|seat| seat.player == player) else {
+            return Vec::new();
+        };
+        let count = self.seats.len();
+        (1..=count)
+            .map(|steps| self.seats[(seat + steps) % count].player)
+            .collect()
+    }
+
     // The button for the next hand: one seat clockwise, or any seat for the first hand
     pub fn move_button(&mut self, rng: &mut impl Rng) {
         self.button = match self.button {

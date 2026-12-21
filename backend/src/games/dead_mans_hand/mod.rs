@@ -17,10 +17,11 @@ pub mod state;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use rand::rngs::StdRng;
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use betting::{Blinds, FIRST_BLINDS};
@@ -59,6 +60,13 @@ fn create(settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
     ))
 }
 
+// What players can do, sent as {"kind": "fold"} and so on
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum Action {
+    Fold,
+}
+
 // The game at the table. Betting and hands come in the next steps
 pub struct DeadMansHand {
     // How long until the last hand
@@ -77,6 +85,8 @@ pub struct DeadMansHand {
     hole_cards: HashMap<PlayerId, [Card; 2]>,
     // Who acts next. None when nobody can
     turn: Option<PlayerId>,
+    // Out of this hand
+    folded: HashSet<PlayerId>,
 }
 
 impl DeadMansHand {
@@ -92,28 +102,35 @@ impl DeadMansHand {
             deck: Deck::full(),
             hole_cards: HashMap::new(),
             turn: None,
+            folded: HashSet::new(),
         }
     }
 
     // Everything that happens before the first player acts
     fn start_hand(&mut self) {
+        self.folded.clear();
         self.table.move_button(&mut self.rng);
         self.post_blinds();
         self.deal_hole_cards();
         self.first_turn_before_the_flop();
     }
 
-    // What the player asked for. Nothing can be done yet
+    // What the player asked for
     fn act(
         &mut self,
-        _player: PlayerId,
-        _action: Value,
+        player: PlayerId,
+        action: Value,
         _ctx: &mut GameCtx,
     ) -> Result<(), GameError> {
-        Err(GameError {
-            code: "unknown_action",
-            message: "That action doesn't exist in this game",
-        })
+        let Ok(action) = serde_json::from_value::<Action>(action) else {
+            return Err(GameError {
+                code: "unknown_action",
+                message: "That action doesn't exist in this game",
+            });
+        };
+        match action {
+            Action::Fold => self.fold(player),
+        }
     }
 
     // Runs after everything that happens in the game. The chips should always add up, so this
