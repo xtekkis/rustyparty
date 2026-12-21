@@ -17,14 +17,6 @@ fn blinds_paid(game: &DeadMansHand) -> Vec<(PlayerId, Chips)> {
         .collect()
 }
 
-// The players in order, starting with the one who has the button
-fn from_the_button(game: &DeadMansHand) -> Vec<PlayerId> {
-    (0..game.table.seats().len())
-        .filter_map(|steps| game.table.seat_after_button(steps))
-        .map(|seat| seat.player)
-        .collect()
-}
-
 fn stack(game: &DeadMansHand, player: PlayerId) -> Chips {
     let mut seats = game.table.seats().iter();
     seats.find(|seat| seat.player == player).unwrap().stack()

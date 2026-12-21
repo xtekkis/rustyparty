@@ -12,6 +12,7 @@ mod ledger;
 mod seats;
 mod settings;
 mod setup;
+mod turns;
 
 // Players who just sat down, before the first hand
 fn seated_table(players: &[PlayerId]) -> Table {
@@ -34,4 +35,12 @@ fn started_with_seed(players: &[PlayerId], seed: u64) -> DeadMansHand {
     );
     game.start(players, &mut GameCtx::default());
     game
+}
+
+// The players in order, starting with the one who has the button
+fn from_the_button(game: &DeadMansHand) -> Vec<PlayerId> {
+    (0..game.table.seats().len())
+        .filter_map(|steps| game.table.seat_after_button(steps))
+        .map(|seat| seat.player)
+        .collect()
 }

@@ -75,6 +75,8 @@ pub struct DeadMansHand {
     deck: Deck,
     // Each player's two cards this hand, for nobody else's eyes
     hole_cards: HashMap<PlayerId, [Card; 2]>,
+    // Who acts next. None when nobody can
+    turn: Option<PlayerId>,
 }
 
 impl DeadMansHand {
@@ -89,6 +91,7 @@ impl DeadMansHand {
             rng,
             deck: Deck::full(),
             hole_cards: HashMap::new(),
+            turn: None,
         }
     }
 
@@ -97,6 +100,7 @@ impl DeadMansHand {
         self.table.move_button(&mut self.rng);
         self.post_blinds();
         self.deal_hole_cards();
+        self.first_turn_before_the_flop();
     }
 
     // What the player asked for. Nothing can be done yet
