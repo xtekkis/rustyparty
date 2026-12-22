@@ -2,6 +2,7 @@
 use super::*;
 use rand::SeedableRng;
 
+mod all_in;
 mod blinds;
 mod button;
 mod call;

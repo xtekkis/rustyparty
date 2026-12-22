@@ -125,6 +125,28 @@ impl DeadMansHand {
         Ok(())
     }
 
+    // Putting in every chip left. When that's more than the bet to match it's a raise, and a
+    // full-sized one sets the next minimum raise
+    pub(super) fn all_in(&mut self, player: PlayerId) -> Result<(), GameError> {
+        self.check_turn(player)?;
+        let chips = self.stack_of(player);
+        if chips == 0 {
+            return Err(GameError {
+                code: "no_chips",
+                message: "You have no chips left to bet",
+            });
+        }
+        self.put_in(player, chips, false);
+        let total = self.bet_of(player);
+        if total > self.bet_to_match {
+            let raised_by = total - self.bet_to_match;
+            self.min_raise = self.min_raise.max(raised_by);
+            self.bet_to_match = total;
+        }
+        self.pass_turn();
+        Ok(())
+    }
+
     pub(super) fn stack_of(&self, player: PlayerId) -> Chips {
         let mut seats = self.table.seats().iter();
         seats
@@ -148,8 +170,13 @@ impl DeadMansHand {
         self.hole_cards.contains_key(&player) && !self.folded.contains(&player)
     }
 
-    // To the next player clockwise who's still in. Once everyone else has folded, nobody acts:
-    // the hand is over
+    // Still in and has chips left to bet with. Someone all in waits for the cards
+    fn can_act(&self, player: PlayerId) -> bool {
+        self.still_in(player) && self.stack_of(player) > 0
+    }
+
+    // To the next player clockwise who can still act. Nobody acts once everyone else has
+    // folded, since the hand is over, or when nobody else has chips to bet with
     pub(super) fn pass_turn(&mut self) {
         let Some(current) = self.turn else {
             return;
@@ -159,8 +186,8 @@ impl DeadMansHand {
         self.turn = if players_in < 2 {
             None
         } else {
-            let mut next = self.table.clockwise_after(current).into_iter();
-            next.find(|&player| self.still_in(player))
+            let mut others = self.table.clockwise_after(current).into_iter();
+            others.find(|&player| player != current && self.can_act(player))
         };
     }
 }

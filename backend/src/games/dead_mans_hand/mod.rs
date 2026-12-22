@@ -69,6 +69,7 @@ enum Action {
     Call,
     // To this many chips in all this round
     Raise { to: Chips },
+    AllIn,
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -146,6 +147,7 @@ impl DeadMansHand {
             Action::Check => self.check(player),
             Action::Call => self.call(player),
             Action::Raise { to } => self.raise(player, to),
+            Action::AllIn => self.all_in(player),
         }
     }
 
