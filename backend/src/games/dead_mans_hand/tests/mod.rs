@@ -12,6 +12,7 @@ mod evaluator;
 mod fold;
 mod hint;
 mod ledger;
+mod raise;
 mod seats;
 mod settings;
 mod setup;

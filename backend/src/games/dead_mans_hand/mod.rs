@@ -67,6 +67,8 @@ enum Action {
     Fold,
     Check,
     Call,
+    // To this many chips in all this round
+    Raise { to: Chips },
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -93,6 +95,8 @@ pub struct DeadMansHand {
     round_bets: HashMap<PlayerId, Chips>,
     // What everyone still in has to put in this round to stay in
     bet_to_match: Chips,
+    // The smallest a raise can go up by: the last raise this round, at least the big blind
+    min_raise: Chips,
 }
 
 impl DeadMansHand {
@@ -111,6 +115,7 @@ impl DeadMansHand {
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             bet_to_match: 0,
+            min_raise: 0,
         }
     }
 
@@ -140,6 +145,7 @@ impl DeadMansHand {
             Action::Fold => self.fold(player),
             Action::Check => self.check(player),
             Action::Call => self.call(player),
+            Action::Raise { to } => self.raise(player, to),
         }
     }
 

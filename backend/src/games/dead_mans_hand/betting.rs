@@ -34,6 +34,7 @@ impl DeadMansHand {
         }
         // The full big blind, even when the player in it was short
         self.bet_to_match = self.blinds.big;
+        self.min_raise = self.blinds.big;
     }
 
     // Chips from a player into the pot, as a blind or a bet, counted as theirs this round
@@ -96,6 +97,30 @@ impl DeadMansHand {
         }
         let chips = owed.min(self.stack_of(player));
         self.put_in(player, chips, false);
+        self.pass_turn();
+        Ok(())
+    }
+
+    // Making everyone put in more: `to` is the player's whole bet this round once it's done.
+    // It goes up by at least the last raise this round, and never less than the big blind
+    pub(super) fn raise(&mut self, player: PlayerId, to: Chips) -> Result<(), GameError> {
+        self.check_turn(player)?;
+        if to < self.bet_to_match + self.min_raise {
+            return Err(GameError {
+                code: "raise_too_small",
+                message: "A raise has to be at least as big as the last one",
+            });
+        }
+        let chips = to - self.bet_of(player);
+        if chips > self.stack_of(player) {
+            return Err(GameError {
+                code: "not_enough_chips",
+                message: "You don't have that many chips",
+            });
+        }
+        self.put_in(player, chips, false);
+        self.min_raise = to - self.bet_to_match;
+        self.bet_to_match = to;
         self.pass_turn();
         Ok(())
     }
