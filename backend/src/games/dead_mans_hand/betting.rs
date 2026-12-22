@@ -84,6 +84,29 @@ impl DeadMansHand {
         Ok(())
     }
 
+    // Putting in enough to match the bet, or everything left if that's less
+    pub(super) fn call(&mut self, player: PlayerId) -> Result<(), GameError> {
+        self.check_turn(player)?;
+        let owed = self.bet_to_match.saturating_sub(self.bet_of(player));
+        if owed == 0 {
+            return Err(GameError {
+                code: "nothing_to_call",
+                message: "There's no bet to call, you can check",
+            });
+        }
+        let chips = owed.min(self.stack_of(player));
+        self.put_in(player, chips, false);
+        self.pass_turn();
+        Ok(())
+    }
+
+    pub(super) fn stack_of(&self, player: PlayerId) -> Chips {
+        let mut seats = self.table.seats().iter();
+        seats
+            .find(|seat| seat.player == player)
+            .map_or(0, |seat| seat.stack())
+    }
+
     fn check_turn(&self, player: PlayerId) -> Result<(), GameError> {
         if self.turn == Some(player) {
             Ok(())

@@ -66,6 +66,7 @@ fn create(settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
 enum Action {
     Fold,
     Check,
+    Call,
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -138,6 +139,7 @@ impl DeadMansHand {
         match action {
             Action::Fold => self.fold(player),
             Action::Check => self.check(player),
+            Action::Call => self.call(player),
         }
     }
 
