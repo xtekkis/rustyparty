@@ -98,6 +98,9 @@ pub struct DeadMansHand {
     bet_to_match: Chips,
     // The smallest a raise can go up by: the last raise this round, at least the big blind
     min_raise: Chips,
+    // Who has acted since the betting last opened, by the blinds or a full raise. They can't
+    // raise again until someone raises in full
+    acted: HashSet<PlayerId>,
 }
 
 impl DeadMansHand {
@@ -117,6 +120,7 @@ impl DeadMansHand {
             round_bets: HashMap::new(),
             bet_to_match: 0,
             min_raise: 0,
+            acted: HashSet::new(),
         }
     }
 

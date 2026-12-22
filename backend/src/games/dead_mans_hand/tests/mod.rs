@@ -14,6 +14,7 @@ mod fold;
 mod hint;
 mod ledger;
 mod raise;
+mod reopening;
 mod seats;
 mod settings;
 mod setup;

@@ -2,6 +2,8 @@
 use super::DeadMansHand;
 use super::ledger::Reason;
 use super::state::Chips;
+use std::collections::HashSet;
+
 use crate::games::{GameError, PlayerId};
 
 // The two bets that are paid before anyone sees their cards
@@ -24,6 +26,7 @@ impl DeadMansHand {
     // Someone with fewer chips than that pays all they have
     pub(super) fn post_blinds(&mut self) {
         self.round_bets.clear();
+        self.acted.clear();
         let small = self.small_blind_steps();
         for (steps, blind) in [(small, self.blinds.small), (small + 1, self.blinds.big)] {
             let Some(seat) = self.table.seat_after_button(steps) else {
@@ -68,6 +71,7 @@ impl DeadMansHand {
     pub(super) fn fold(&mut self, player: PlayerId) -> Result<(), GameError> {
         self.check_turn(player)?;
         self.folded.insert(player);
+        self.acted.insert(player);
         self.pass_turn();
         Ok(())
     }
@@ -81,6 +85,7 @@ impl DeadMansHand {
                 message: "There's a bet to call",
             });
         }
+        self.acted.insert(player);
         self.pass_turn();
         Ok(())
     }
@@ -97,6 +102,7 @@ impl DeadMansHand {
         }
         let chips = owed.min(self.stack_of(player));
         self.put_in(player, chips, false);
+        self.acted.insert(player);
         self.pass_turn();
         Ok(())
     }
@@ -105,6 +111,7 @@ impl DeadMansHand {
     // It goes up by at least the last raise this round, and never less than the big blind
     pub(super) fn raise(&mut self, player: PlayerId, to: Chips) -> Result<(), GameError> {
         self.check_turn(player)?;
+        self.check_may_raise(player)?;
         if to < self.bet_to_match + self.min_raise {
             return Err(GameError {
                 code: "raise_too_small",
@@ -121,6 +128,8 @@ impl DeadMansHand {
         self.put_in(player, chips, false);
         self.min_raise = to - self.bet_to_match;
         self.bet_to_match = to;
+        // A full raise opens the betting again for everyone else
+        self.acted = HashSet::from([player]);
         self.pass_turn();
         Ok(())
     }
@@ -136,15 +145,46 @@ impl DeadMansHand {
                 message: "You have no chips left to bet",
             });
         }
+        let total = self.bet_of(player) + chips;
+        if total > self.bet_to_match {
+            self.check_may_raise(player)?;
+        }
         self.put_in(player, chips, false);
-        let total = self.bet_of(player);
+        self.acted.insert(player);
         if total > self.bet_to_match {
             let raised_by = total - self.bet_to_match;
-            self.min_raise = self.min_raise.max(raised_by);
+            // Only a full raise opens the betting again. A short one just has to be called
+            if raised_by >= self.min_raise {
+                self.min_raise = raised_by;
+                self.acted = HashSet::from([player]);
+            }
             self.bet_to_match = total;
         }
         self.pass_turn();
         Ok(())
+    }
+
+    // Whether this player can put in more than the bet. Not if they've acted since the last
+    // full raise, so a short all-in only lets them call or fold. And not when nobody else
+    // could answer it, because everyone else is all in
+    pub(super) fn may_raise(&self, player: PlayerId) -> bool {
+        let answerable = self
+            .table
+            .clockwise_after(player)
+            .into_iter()
+            .any(|other| other != player && self.can_act(other));
+        !self.acted.contains(&player) && answerable
+    }
+
+    fn check_may_raise(&self, player: PlayerId) -> Result<(), GameError> {
+        if self.may_raise(player) {
+            Ok(())
+        } else {
+            Err(GameError {
+                code: "cannot_raise",
+                message: "You can only call or fold right now",
+            })
+        }
     }
 
     pub(super) fn stack_of(&self, player: PlayerId) -> Chips {
