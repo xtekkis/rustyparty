@@ -215,19 +215,33 @@ impl DeadMansHand {
         self.still_in(player) && self.stack_of(player) > 0
     }
 
-    // To the next player clockwise who can still act. Nobody acts once everyone else has
-    // folded, since the hand is over, or when nobody else has chips to bet with
+    // Someone who can still act and hasn't had their say since the betting opened, or owes
+    // chips since then
+    fn needs_to_act(&self, player: PlayerId) -> bool {
+        self.can_act(player)
+            && (!self.acted.contains(&player) || self.bet_of(player) < self.bet_to_match)
+    }
+
+    // The betting round is over once nobody needs to act: everyone with chips has matched the
+    // bet and had their say. Players all in or folded are done already
+    pub(super) fn round_is_over(&self) -> bool {
+        let mut seats = self.table.seats().iter();
+        !seats.any(|seat| self.needs_to_act(seat.player))
+    }
+
+    // To the next player clockwise who needs to act. Nobody acts once everyone else has
+    // folded, since the hand is over, or once the betting round is
     pub(super) fn pass_turn(&mut self) {
         let Some(current) = self.turn else {
             return;
         };
         let seats = self.table.seats().iter();
         let players_in = seats.filter(|seat| self.still_in(seat.player)).count();
-        self.turn = if players_in < 2 {
+        self.turn = if players_in < 2 || self.round_is_over() {
             None
         } else {
             let mut others = self.table.clockwise_after(current).into_iter();
-            others.find(|&player| player != current && self.can_act(player))
+            others.find(|&player| self.needs_to_act(player))
         };
     }
 }

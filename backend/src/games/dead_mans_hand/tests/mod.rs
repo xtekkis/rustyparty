@@ -15,6 +15,7 @@ mod hint;
 mod ledger;
 mod raise;
 mod reopening;
+mod round_end;
 mod seats;
 mod settings;
 mod setup;
