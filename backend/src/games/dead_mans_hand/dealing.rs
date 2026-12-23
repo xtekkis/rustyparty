@@ -27,11 +27,22 @@ impl DeadMansHand {
             .collect();
     }
 
-    // After a betting round, the shared cards for the next one. Before the flop, the flop
+    // After a betting round, the shared cards for the next one: the flop's three, then the
+    // turn, then the river. With fewer than two players able to bet, nobody acts on them, so
+    // the next cards come out straight away
     pub(super) fn next_cards(&mut self) {
-        if self.board.is_empty() {
-            self.deal_to_board(3);
+        loop {
+            match self.board.len() {
+                0 => self.deal_to_board(3),
+                3 | 4 => self.deal_to_board(1),
+                // The river is out, the hands still in are shown next
+                _ => return,
+            }
             self.start_betting_round();
+            let seats = self.table.seats().iter();
+            if seats.filter(|seat| self.can_act(seat.player)).count() >= 2 {
+                return;
+            }
         }
     }
 

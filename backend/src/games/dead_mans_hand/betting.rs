@@ -217,7 +217,7 @@ impl DeadMansHand {
     }
 
     // Still in and has chips left to bet with. Someone all in waits for the cards
-    fn can_act(&self, player: PlayerId) -> bool {
+    pub(super) fn can_act(&self, player: PlayerId) -> bool {
         self.still_in(player) && self.stack_of(player) > 0
     }
 

@@ -72,7 +72,8 @@ fn the_round_is_over_when_everyone_left_is_all_in() {
     // The big blind still has to answer the all-in
     assert_eq!(game.turn, Some(order[2]));
     act(&mut game, order[2], "call");
-    assert_eq!(game.board.len(), 3, "the flop is out");
+    // Nobody can bet any more, so every card comes out
+    assert_eq!(game.board.len(), 5);
     assert_eq!(game.turn, None);
 }
 
