@@ -3,6 +3,7 @@ use super::*;
 use rand::SeedableRng;
 
 mod all_in;
+mod betting_rounds;
 mod blinds;
 mod button;
 mod call;
