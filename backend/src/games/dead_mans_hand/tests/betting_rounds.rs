@@ -35,12 +35,11 @@ fn play(game: &mut DeadMansHand, moves: Vec<(usize, Value)>) {
     }
 }
 
-// The round is over, and the pot holds exactly the bets made in it
+// The round is over: the pot holds what was bet, the flop is out and nobody has bet on it yet
 fn assert_round_over(game: &DeadMansHand, pot: Chips) {
-    assert!(game.round_is_over());
-    assert_eq!(game.turn, None);
     assert_eq!(game.table.pot(), pot);
-    assert_eq!(game.round_bets.values().sum::<Chips>(), pot);
+    assert_eq!(game.board.len(), 3);
+    assert!(game.round_bets.is_empty());
     assert!(game.table.chips_add_up());
 }
 

@@ -1,4 +1,4 @@
-// When a betting round is over
+// When a betting round is over. Before the flop, that's when the flop comes out
 use super::*;
 use crate::games::dead_mans_hand::ledger::Reason;
 use crate::games::dead_mans_hand::state::Chips;
@@ -21,7 +21,7 @@ fn the_round_is_over_once_everyone_has_called_and_the_big_blind_checks() {
     assert!(!game.round_is_over());
     assert_eq!(game.turn, Some(order[2]));
     act(&mut game, order[2], "check");
-    assert!(game.round_is_over());
+    assert_eq!(game.board.len(), 3, "the flop is out");
     assert_eq!(game.turn, None);
 }
 
@@ -37,7 +37,7 @@ fn a_raise_gives_everyone_else_another_turn() {
     act(&mut game, order[0], "call");
     assert_eq!(game.turn, Some(order[1]));
     act(&mut game, order[1], "call");
-    assert!(game.round_is_over());
+    assert_eq!(game.board.len(), 3, "the flop is out");
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn folding_to_a_raise_still_ends_the_round_once_the_rest_have_called() {
     act(&mut game, order[0], "fold");
     act(&mut game, order[1], "call");
     act(&mut game, order[2], "call");
-    assert!(game.round_is_over());
+    assert_eq!(game.board.len(), 3, "the flop is out");
     assert_eq!(game.turn, None);
 }
 
@@ -60,7 +60,7 @@ fn heads_up_the_round_ends_when_the_big_blind_checks() {
     act(&mut game, order[0], "call");
     assert_eq!(game.turn, Some(order[1]));
     act(&mut game, order[1], "check");
-    assert!(game.round_is_over());
+    assert_eq!(game.board.len(), 3, "the flop is out");
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn the_round_is_over_when_everyone_left_is_all_in() {
     // The big blind still has to answer the all-in
     assert_eq!(game.turn, Some(order[2]));
     act(&mut game, order[2], "call");
-    assert!(game.round_is_over());
+    assert_eq!(game.board.len(), 3, "the flop is out");
     assert_eq!(game.turn, None);
 }
 
@@ -91,5 +91,5 @@ fn after_a_short_all_in_only_the_players_who_owe_act_again() {
     assert_eq!(game.turn, Some(order[0]));
     assert!(!game.round_is_over());
     act(&mut game, order[0], "call");
-    assert!(game.round_is_over());
+    assert_eq!(game.board.len(), 3, "the flop is out");
 }

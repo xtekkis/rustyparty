@@ -88,6 +88,8 @@ pub struct DeadMansHand {
     deck: Deck,
     // Each player's two cards this hand, for nobody else's eyes
     hole_cards: HashMap<PlayerId, [Card; 2]>,
+    // The shared cards, face up: none, then the flop's three, then the turn and river
+    board: Vec<Card>,
     // Who acts next. None when nobody can
     turn: Option<PlayerId>,
     // Out of this hand
@@ -115,6 +117,7 @@ impl DeadMansHand {
             rng,
             deck: Deck::full(),
             hole_cards: HashMap::new(),
+            board: Vec::new(),
             turn: None,
             folded: HashSet::new(),
             round_bets: HashMap::new(),
@@ -127,6 +130,7 @@ impl DeadMansHand {
     // Everything that happens before the first player acts
     fn start_hand(&mut self) {
         self.folded.clear();
+        self.board.clear();
         self.table.move_button(&mut self.rng);
         self.post_blinds();
         self.deal_hole_cards();

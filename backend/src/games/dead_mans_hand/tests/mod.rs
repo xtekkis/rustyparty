@@ -11,6 +11,7 @@ mod check;
 mod chips;
 mod dealing;
 mod evaluator;
+mod flop;
 mod fold;
 mod hint;
 mod ledger;

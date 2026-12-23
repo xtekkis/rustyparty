@@ -1,4 +1,4 @@
-// Dealing the cards: the hole cards so far
+// Dealing the cards: the hole cards, then the shared ones
 use super::DeadMansHand;
 use crate::games::PlayerId;
 use crate::games::cards::{Card, Deck};
@@ -25,5 +25,21 @@ impl DeadMansHand {
             .zip(first.into_iter().zip(second))
             .map(|(&player, (one, two))| (player, [one, two]))
             .collect();
+    }
+
+    // After a betting round, the shared cards for the next one. Before the flop, the flop
+    pub(super) fn next_cards(&mut self) {
+        if self.board.is_empty() {
+            self.deal_to_board(3);
+            self.start_betting_round();
+        }
+    }
+
+    // Shared cards everyone can use, face up in the middle
+    fn deal_to_board(&mut self, cards: usize) {
+        for _ in 0..cards {
+            let card = self.deck.deal().expect("enough cards for the board");
+            self.board.push(card);
+        }
     }
 }

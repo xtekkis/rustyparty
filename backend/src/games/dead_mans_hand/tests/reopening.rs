@@ -59,7 +59,7 @@ fn players_who_acted_before_a_short_all_in_can_only_call_or_fold() {
     assert_eq!(act(&mut game, order[0], all_in()), Err("cannot_raise"));
     assert_eq!(game.stack_of(order[0]), 1900);
     act(&mut game, order[0], call()).unwrap();
-    assert_eq!(game.bet_of(order[0]), 150);
+    assert_eq!(game.stack_of(order[0]), 1850);
 }
 
 #[test]

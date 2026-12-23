@@ -25,8 +25,7 @@ impl DeadMansHand {
     // The small blind and then the big blind, in the next seat.
     // Someone with fewer chips than that pays all they have
     pub(super) fn post_blinds(&mut self) {
-        self.round_bets.clear();
-        self.acted.clear();
+        self.start_betting_round();
         let small = self.small_blind_steps();
         for (steps, blind) in [(small, self.blinds.small), (small + 1, self.blinds.big)] {
             let Some(seat) = self.table.seat_after_button(steps) else {
@@ -37,6 +36,13 @@ impl DeadMansHand {
         }
         // The full big blind, even when the player in it was short
         self.bet_to_match = self.blinds.big;
+    }
+
+    // Nobody has bet or acted yet. The smallest bet is the big blind
+    pub(super) fn start_betting_round(&mut self) {
+        self.round_bets.clear();
+        self.acted.clear();
+        self.bet_to_match = 0;
         self.min_raise = self.blinds.big;
     }
 
@@ -230,18 +236,21 @@ impl DeadMansHand {
     }
 
     // To the next player clockwise who needs to act. Nobody acts once everyone else has
-    // folded, since the hand is over, or once the betting round is
+    // folded, since the hand is over. Once the betting round is, the next cards come out
     pub(super) fn pass_turn(&mut self) {
         let Some(current) = self.turn else {
             return;
         };
         let seats = self.table.seats().iter();
         let players_in = seats.filter(|seat| self.still_in(seat.player)).count();
-        self.turn = if players_in < 2 || self.round_is_over() {
-            None
+        if players_in < 2 {
+            self.turn = None;
+        } else if self.round_is_over() {
+            self.turn = None;
+            self.next_cards();
         } else {
             let mut others = self.table.clockwise_after(current).into_iter();
-            others.find(|&player| self.needs_to_act(player))
-        };
+            self.turn = others.find(|&player| self.needs_to_act(player));
+        }
     }
 }
