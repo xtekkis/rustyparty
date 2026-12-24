@@ -1,0 +1,73 @@
+// Winning the pot when everyone else folds
+use super::*;
+use crate::games::dead_mans_hand::ledger::{Entry, Reason};
+
+fn act(game: &mut DeadMansHand, player: PlayerId, action: Value) {
+    send(game, player, action).unwrap();
+}
+
+fn fold() -> Value {
+    json!({ "kind": "fold" })
+}
+
+#[test]
+fn the_big_blind_takes_the_blinds_when_everyone_folds() {
+    let mut game = started_game(&[4, 1, 7]);
+    let order = from_the_button(&game);
+    act(&mut game, order[0], fold());
+    act(&mut game, order[1], fold());
+    assert_eq!(game.table.pot(), 0);
+    // Their own 20 back, and the small blind's 10
+    assert_eq!(game.stack_of(order[2]), 2010);
+    assert_eq!(game.stack_of(order[1]), 1990);
+    assert_eq!(game.stack_of(order[0]), 2000);
+    let win = Entry {
+        reason: Reason::Win { to: order[2] },
+        chips: 30,
+    };
+    assert_eq!(game.table.ledger().entries().last(), Some(&win));
+    assert!(game.table.chips_add_up());
+}
+
+#[test]
+fn a_raise_nobody_calls_takes_the_pot() {
+    let mut game = started_game(&[4, 1, 7, 2]);
+    let order = from_the_button(&game);
+    act(&mut game, order[3], json!({ "kind": "raise", "to": 300 }));
+    for seat in [0, 1, 2] {
+        act(&mut game, order[seat], fold());
+    }
+    assert_eq!(game.stack_of(order[3]), 2030);
+    assert_eq!(game.turn, None);
+}
+
+#[test]
+fn heads_up_a_fold_gives_the_other_player_the_pot() {
+    let mut game = started_game(&[4, 1]);
+    let order = from_the_button(&game);
+    act(&mut game, order[0], fold());
+    assert_eq!(game.stack_of(order[0]), 1990);
+    assert_eq!(game.stack_of(order[1]), 2010);
+}
+
+#[test]
+fn bets_from_every_round_go_to_the_winner() {
+    let mut game = started_game(&[4, 1, 7]);
+    let order = from_the_button(&game);
+    // 20 each before the flop
+    act(&mut game, order[0], json!({ "kind": "call" }));
+    act(&mut game, order[1], json!({ "kind": "call" }));
+    act(&mut game, order[2], json!({ "kind": "check" }));
+    // A bet of 100 on the flop, called once, then a fold
+    act(&mut game, order[1], json!({ "kind": "raise", "to": 100 }));
+    act(&mut game, order[2], json!({ "kind": "call" }));
+    act(&mut game, order[0], fold());
+    assert_eq!(game.table.pot(), 260);
+    // On the turn the small blind bets and the big blind folds
+    act(&mut game, order[1], json!({ "kind": "raise", "to": 200 }));
+    act(&mut game, order[2], fold());
+    assert_eq!(game.board.len(), 4, "no river without a contest");
+    // They put in 320 and take 460: their own, the big blind's 120 and the button's 20
+    assert_eq!(game.stack_of(order[1]), 2140);
+    assert!(game.table.chips_add_up());
+}

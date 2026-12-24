@@ -180,6 +180,18 @@ impl DeadMansHand {
         Ok(())
     }
 
+    // Everyone else folded: the last player in takes the whole pot, without showing their cards
+    fn win_uncontested(&mut self) {
+        let mut seats = self.table.seats().iter();
+        let Some(winner) = seats.find(|seat| self.still_in(seat.player)) else {
+            return;
+        };
+        let (winner, pot) = (winner.player, self.table.pot());
+        self.table
+            .move_chips(Reason::Win { to: winner }, pot)
+            .expect("the pot holds exactly the pot");
+    }
+
     // Whether this player can put in more than the bet. Not if they've acted since the last
     // full raise, so a short all-in only lets them call or fold. And not when nobody else
     // could answer it, because everyone else is all in
@@ -255,6 +267,7 @@ impl DeadMansHand {
         let players_in = seats.filter(|seat| self.still_in(seat.player)).count();
         if players_in < 2 {
             self.turn = None;
+            self.win_uncontested();
         } else if self.round_is_over() {
             self.turn = None;
             self.next_cards();

@@ -24,6 +24,7 @@ mod setup;
 mod turn_and_river;
 mod turns;
 mod turns_after_the_flop;
+mod uncontested;
 
 // Players who just sat down, before the first hand
 fn seated_table(players: &[PlayerId]) -> Table {
