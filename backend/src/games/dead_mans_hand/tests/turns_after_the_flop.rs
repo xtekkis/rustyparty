@@ -77,8 +77,9 @@ fn betting_goes_on_through_the_turn_and_the_river() {
     send(&mut game, order[1], bet).unwrap();
     act(&mut game, order[2], "call");
     act(&mut game, order[0], "call");
-    // Betting is done, the hands are shown next
+    // Betting is done, and the showdown pays out all 360
     assert_eq!(game.turn, None);
-    assert_eq!(game.table.pot(), 60 + 300);
+    assert_eq!(game.table.pot(), 0);
+    assert_eq!(game.shown.len(), 3);
     assert!(game.table.chips_add_up());
 }

@@ -21,6 +21,7 @@ mod round_end;
 mod seats;
 mod settings;
 mod setup;
+mod showdown;
 mod turn_and_river;
 mod turns;
 mod turns_after_the_flop;

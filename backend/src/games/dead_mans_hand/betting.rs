@@ -248,7 +248,7 @@ impl DeadMansHand {
     }
 
     // Dealt in this hand and hasn't folded
-    fn still_in(&self, player: PlayerId) -> bool {
+    pub(super) fn still_in(&self, player: PlayerId) -> bool {
         self.hole_cards.contains_key(&player) && !self.folded.contains(&player)
     }
 

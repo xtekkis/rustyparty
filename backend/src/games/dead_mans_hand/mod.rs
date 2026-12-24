@@ -11,6 +11,8 @@ pub mod hint;
 pub mod ledger;
 // Game length and the hand hint, as the host set them
 pub mod settings;
+// Showing the hands after the river, and who wins
+mod showdown;
 // The table: who sits where, their chips and the pot
 pub mod state;
 

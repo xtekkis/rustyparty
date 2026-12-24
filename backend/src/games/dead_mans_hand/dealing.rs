@@ -35,8 +35,8 @@ impl DeadMansHand {
             match self.board.len() {
                 0 => self.deal_to_board(3),
                 3 | 4 => self.deal_to_board(1),
-                // The river is out, the hands still in are shown next
-                _ => return,
+                // The river's betting is over
+                _ => return self.showdown(),
             }
             self.start_betting_round();
             let seats = self.table.seats().iter();
