@@ -70,6 +70,8 @@ enum Action {
     // To this many chips in all this round
     Raise { to: Chips },
     AllIn,
+    // Turning your cards face up after everyone else folded
+    Show,
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -103,6 +105,10 @@ pub struct DeadMansHand {
     // Who has acted since the betting last opened, by the blinds or a full raise. They can't
     // raise again until someone raises in full
     acted: HashSet<PlayerId>,
+    // Who took the pot this hand without a contest, so they may show their cards
+    uncontested_winner: Option<PlayerId>,
+    // Players whose cards everyone can see this hand
+    shown: HashSet<PlayerId>,
 }
 
 impl DeadMansHand {
@@ -124,6 +130,8 @@ impl DeadMansHand {
             bet_to_match: 0,
             min_raise: 0,
             acted: HashSet::new(),
+            uncontested_winner: None,
+            shown: HashSet::new(),
         }
     }
 
@@ -131,6 +139,8 @@ impl DeadMansHand {
     fn start_hand(&mut self) {
         self.folded.clear();
         self.board.clear();
+        self.uncontested_winner = None;
+        self.shown.clear();
         self.table.move_button(&mut self.rng);
         self.post_blinds();
         self.deal_hole_cards();
@@ -156,6 +166,7 @@ impl DeadMansHand {
             Action::Call => self.call(player),
             Action::Raise { to } => self.raise(player, to),
             Action::AllIn => self.all_in(player),
+            Action::Show => self.show(player),
         }
     }
 

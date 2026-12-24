@@ -190,6 +190,20 @@ impl DeadMansHand {
         self.table
             .move_chips(Reason::Win { to: winner }, pot)
             .expect("the pot holds exactly the pot");
+        self.uncontested_winner = Some(winner);
+    }
+
+    // The winner of an uncontested pot turning their cards face up, if they want to. Only
+    // until the next hand. Showing twice is the same as once
+    pub(super) fn show(&mut self, player: PlayerId) -> Result<(), GameError> {
+        if self.uncontested_winner != Some(player) {
+            return Err(GameError {
+                code: "cannot_show",
+                message: "Only a winner nobody called can show their cards",
+            });
+        }
+        self.shown.insert(player);
+        Ok(())
     }
 
     // Whether this player can put in more than the bet. Not if they've acted since the last

@@ -1,6 +1,7 @@
-// Winning the pot when everyone else folds
+// Winning the pot when everyone else folds, and showing the cards if you like
 use super::*;
 use crate::games::dead_mans_hand::ledger::{Entry, Reason};
+use std::collections::HashSet;
 
 fn act(game: &mut DeadMansHand, player: PlayerId, action: Value) {
     send(game, player, action).unwrap();
@@ -70,4 +71,53 @@ fn bets_from_every_round_go_to_the_winner() {
     // They put in 320 and take 460: their own, the big blind's 120 and the button's 20
     assert_eq!(game.stack_of(order[1]), 2140);
     assert!(game.table.chips_add_up());
+}
+
+fn show(game: &mut DeadMansHand, player: PlayerId) -> Result<(), GameError> {
+    send(game, player, json!({ "kind": "show" }))
+}
+
+#[test]
+fn the_winner_keeps_their_cards_hidden_unless_they_show_them() {
+    let mut game = started_game(&[4, 1, 7]);
+    let order = from_the_button(&game);
+    act(&mut game, order[0], fold());
+    act(&mut game, order[1], fold());
+    assert!(game.shown.is_empty());
+    show(&mut game, order[2]).unwrap();
+    assert_eq!(game.shown, HashSet::from([order[2]]));
+    // A second tap changes nothing
+    show(&mut game, order[2]).unwrap();
+    assert_eq!(game.shown.len(), 1);
+}
+
+#[test]
+fn nobody_else_can_show() {
+    let mut game = started_game(&[4, 1, 7]);
+    let order = from_the_button(&game);
+    act(&mut game, order[0], fold());
+    act(&mut game, order[1], fold());
+    for player in [order[0], order[1], 9] {
+        let error = show(&mut game, player).unwrap_err();
+        assert_eq!(error.code, "cannot_show", "player {player}");
+    }
+    assert!(game.shown.is_empty());
+}
+
+#[test]
+fn nobody_can_show_while_the_hand_is_on() {
+    let mut game = started_game(&[4, 1, 7]);
+    let first = game.turn.unwrap();
+    assert_eq!(show(&mut game, first).unwrap_err().code, "cannot_show");
+}
+
+#[test]
+fn shown_cards_are_hidden_again_next_hand() {
+    let mut game = started_game(&[4, 1]);
+    let order = from_the_button(&game);
+    act(&mut game, order[0], fold());
+    show(&mut game, order[1]).unwrap();
+    game.start_hand();
+    assert!(game.shown.is_empty());
+    assert_eq!(show(&mut game, order[1]).unwrap_err().code, "cannot_show");
 }
