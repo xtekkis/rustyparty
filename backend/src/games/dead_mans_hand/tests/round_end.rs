@@ -22,7 +22,8 @@ fn the_round_is_over_once_everyone_has_called_and_the_big_blind_checks() {
     assert_eq!(game.turn, Some(order[2]));
     act(&mut game, order[2], "check");
     assert_eq!(game.board.len(), 3, "the flop is out");
-    assert_eq!(game.turn, None);
+    // A new round, starting with the small blind
+    assert_eq!(game.turn, Some(order[1]));
 }
 
 #[test]
@@ -49,7 +50,8 @@ fn folding_to_a_raise_still_ends_the_round_once_the_rest_have_called() {
     act(&mut game, order[1], "call");
     act(&mut game, order[2], "call");
     assert_eq!(game.board.len(), 3, "the flop is out");
-    assert_eq!(game.turn, None);
+    // A new round, starting with the small blind
+    assert_eq!(game.turn, Some(order[1]));
 }
 
 #[test]

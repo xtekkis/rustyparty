@@ -41,6 +41,7 @@ impl DeadMansHand {
             self.start_betting_round();
             let seats = self.table.seats().iter();
             if seats.filter(|seat| self.can_act(seat.player)).count() >= 2 {
+                self.first_turn_after_the_flop();
                 return;
             }
         }

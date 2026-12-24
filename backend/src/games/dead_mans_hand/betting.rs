@@ -73,6 +73,16 @@ impl DeadMansHand {
             .map(|seat| seat.player);
     }
 
+    // After the flop, and after the turn and the river, the first player still in after the
+    // button goes first. Heads-up that's the big blind, so the button acts last
+    pub(super) fn first_turn_after_the_flop(&mut self) {
+        let seats = self.table.seats().len();
+        let mut after_button = (1..=seats)
+            .filter_map(|steps| self.table.seat_after_button(steps))
+            .map(|seat| seat.player);
+        self.turn = after_button.find(|&player| self.needs_to_act(player));
+    }
+
     // Giving up the hand and any chips already in the pot
     pub(super) fn fold(&mut self, player: PlayerId) -> Result<(), GameError> {
         self.check_turn(player)?;
