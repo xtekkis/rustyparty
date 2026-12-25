@@ -57,6 +57,7 @@ impl DeadMansHand {
             .move_chips(reason, chips)
             .expect("never more than their stack");
         *self.round_bets.entry(player).or_default() += chips;
+        *self.hand_bets.entry(player).or_default() += chips;
     }
 
     // What this player has bet this betting round

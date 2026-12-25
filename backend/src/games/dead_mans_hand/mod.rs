@@ -9,6 +9,8 @@ pub mod evaluator;
 pub mod hint;
 // Every move of chips, in order
 pub mod ledger;
+// The main pot and side pots
+pub mod pots;
 // Game length and the hand hint, as the host set them
 pub mod settings;
 // Showing the hands after the river, and who wins
@@ -100,6 +102,8 @@ pub struct DeadMansHand {
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
     round_bets: HashMap<PlayerId, Chips>,
+    // And during the whole hand, for the side pots
+    hand_bets: HashMap<PlayerId, Chips>,
     // What everyone still in has to put in this round to stay in
     bet_to_match: Chips,
     // The smallest a raise can go up by: the last raise this round, at least the big blind
@@ -129,6 +133,7 @@ impl DeadMansHand {
             turn: None,
             folded: HashSet::new(),
             round_bets: HashMap::new(),
+            hand_bets: HashMap::new(),
             bet_to_match: 0,
             min_raise: 0,
             acted: HashSet::new(),
@@ -143,6 +148,7 @@ impl DeadMansHand {
         self.board.clear();
         self.uncontested_winner = None;
         self.shown.clear();
+        self.hand_bets.clear();
         self.table.move_button(&mut self.rng);
         self.post_blinds();
         self.deal_hole_cards();

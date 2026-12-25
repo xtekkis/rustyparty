@@ -15,6 +15,7 @@ mod flop;
 mod fold;
 mod hint;
 mod ledger;
+mod pots;
 mod raise;
 mod reopening;
 mod round_end;
