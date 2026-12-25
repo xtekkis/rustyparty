@@ -2,6 +2,7 @@
 use super::DeadMansHand;
 use super::ledger::Reason;
 use super::state::Chips;
+use std::cmp::Reverse;
 use std::collections::HashSet;
 
 use crate::games::{GameError, PlayerId};
@@ -183,6 +184,7 @@ impl DeadMansHand {
 
     // Everyone else folded: the last player in takes the whole pot, without showing their cards
     fn win_uncontested(&mut self) {
+        self.return_uncalled_bet();
         let mut seats = self.table.seats().iter();
         let Some(winner) = seats.find(|seat| self.still_in(seat.player)) else {
             return;
@@ -192,6 +194,29 @@ impl DeadMansHand {
             .move_chips(Reason::Win { to: winner }, pot)
             .expect("the pot holds exactly the pot");
         self.uncontested_winner = Some(winner);
+    }
+
+    // Once the betting is over, the part of the biggest bet nobody else matched goes back to
+    // whoever made it. It was never won, so it's a refund, and no pot includes it
+    pub(super) fn return_uncalled_bet(&mut self) {
+        let mut bets: Vec<(PlayerId, Chips)> = self
+            .hand_bets
+            .iter()
+            .map(|(&player, &chips)| (player, chips))
+            .collect();
+        // Biggest first
+        bets.sort_unstable_by_key(|&(_, chips)| Reverse(chips));
+        let (Some(&(player, biggest)), next) = (bets.first(), bets.get(1)) else {
+            return;
+        };
+        let uncalled = biggest - next.map_or(0, |&(_, chips)| chips);
+        if uncalled == 0 {
+            return;
+        }
+        self.table
+            .move_chips(Reason::Refund { to: player }, uncalled)
+            .expect("their bet is in the pot");
+        self.hand_bets.insert(player, biggest - uncalled);
     }
 
     // The winner of an uncontested pot turning their cards face up, if they want to. Only

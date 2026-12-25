@@ -22,11 +22,17 @@ fn the_big_blind_takes_the_blinds_when_everyone_folds() {
     assert_eq!(game.stack_of(order[2]), 2010);
     assert_eq!(game.stack_of(order[1]), 1990);
     assert_eq!(game.stack_of(order[0]), 2000);
+    // Half their blind back, since only 10 of it was matched, and the 20 that was bet
+    let entries = game.table.ledger().entries();
+    let refund = Entry {
+        reason: Reason::Refund { to: order[2] },
+        chips: 10,
+    };
     let win = Entry {
         reason: Reason::Win { to: order[2] },
-        chips: 30,
+        chips: 20,
     };
-    assert_eq!(game.table.ledger().entries().last(), Some(&win));
+    assert_eq!(entries[entries.len() - 2..], [refund, win]);
     assert!(game.table.chips_add_up());
 }
 

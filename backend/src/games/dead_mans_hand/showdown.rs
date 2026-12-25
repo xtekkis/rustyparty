@@ -11,6 +11,7 @@ impl DeadMansHand {
     // Every hand still in is shown. Each pot goes to the best five cards, from a player's two
     // and the five shared ones, among the players who can win that pot
     pub(super) fn showdown(&mut self) {
+        self.return_uncalled_bet();
         let Some(button) = self.table.button() else {
             return;
         };
