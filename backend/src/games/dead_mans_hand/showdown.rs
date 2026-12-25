@@ -3,6 +3,7 @@ use super::DeadMansHand;
 use super::evaluator::{Hand, best_of};
 use super::ledger::Reason;
 use super::pots::{Contribution, split_into_pots};
+use super::state::Chips;
 use crate::games::PlayerId;
 use crate::games::cards::Card;
 
@@ -40,12 +41,21 @@ impl DeadMansHand {
             let Some(best) = can_win.clone().map(|(_, hand)| hand).max() else {
                 continue;
             };
-            let Some(&(winner, _)) = can_win.clone().find(|(_, hand)| hand == best) else {
-                continue;
-            };
-            self.table
-                .move_chips(Reason::Win { to: winner }, pot.chips)
-                .expect("the pots add up to the pot");
+            // Equal hands share the pot. Chips that don't divide go to the first of them
+            let winners: Vec<PlayerId> = can_win
+                .filter(|(_, hand)| hand == best)
+                .map(|(player, _)| *player)
+                .collect();
+            let count = Chips::try_from(winners.len()).expect("at most 10 players");
+            let (share, left_over) = (pot.chips / count, pot.chips % count);
+            for (place, &winner) in winners.iter().enumerate() {
+                let chips = if place == 0 { share + left_over } else { share };
+                if chips > 0 {
+                    self.table
+                        .move_chips(Reason::Win { to: winner }, chips)
+                        .expect("the pots add up to the pot");
+                }
+            }
         }
     }
 
