@@ -41,15 +41,18 @@ impl DeadMansHand {
             let Some(best) = can_win.clone().map(|(_, hand)| hand).max() else {
                 continue;
             };
-            // Equal hands share the pot. Chips that don't divide go to the first of them
+            // Equal hands share the pot. Chips that don't divide go one each to the tied
+            // players, starting with the first after the button
             let winners: Vec<PlayerId> = can_win
                 .filter(|(_, hand)| hand == best)
                 .map(|(player, _)| *player)
                 .collect();
             let count = Chips::try_from(winners.len()).expect("at most 10 players");
-            let (share, left_over) = (pot.chips / count, pot.chips % count);
-            for (place, &winner) in winners.iter().enumerate() {
-                let chips = if place == 0 { share + left_over } else { share };
+            let (share, mut left_over) = (pot.chips / count, pot.chips % count);
+            for &winner in &winners {
+                let odd_chip = left_over.min(1);
+                left_over -= odd_chip;
+                let chips = share + odd_chip;
                 if chips > 0 {
                     self.table
                         .move_chips(Reason::Win { to: winner }, chips)

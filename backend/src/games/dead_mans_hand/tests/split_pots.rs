@@ -1,4 +1,4 @@
-// Tied hands share the pot
+// Tied hands share the pot, and who gets the chips that don't divide
 use super::*;
 use crate::games::dead_mans_hand::ledger::Reason;
 
@@ -106,4 +106,40 @@ fn a_side_pot_can_be_split_while_the_main_pot_is_not() {
     assert_eq!(game.stack_of(order[1]), 1700);
     assert_eq!(game.stack_of(order[2]), 1700);
     assert!(game.table.chips_add_up());
+}
+
+#[test]
+fn odd_chips_go_one_each_from_the_left_of_the_button() {
+    let mut game = started_game(&[4, 1, 7, 2]);
+    let order = from_the_button(&game);
+    // 20 each before the flop makes 80, which three can't share evenly
+    check_down_to_the_flop(&mut game);
+    // Three straights to the ace tie, the small blind has only king high
+    deal(
+        &mut game,
+        &[
+            (order[0], "Ac 5d"),
+            (order[1], "3d 4h"),
+            (order[2], "Ad 6s"),
+            (order[3], "Ah 7c"),
+        ],
+        "10h Jd Qc Ks 2c",
+    );
+    check_down(&mut game);
+    // 26 each and 2 left over. The small blind lost, so the first two winners after the
+    // button get one each, and the button, last round, doesn't
+    assert_eq!(game.stack_of(order[2]), 1980 + 27);
+    assert_eq!(game.stack_of(order[3]), 1980 + 27);
+    assert_eq!(game.stack_of(order[0]), 1980 + 26);
+    assert_eq!(game.stack_of(order[1]), 1980);
+    assert!(game.table.chips_add_up());
+}
+
+// Everyone calls the big blind, and the big blind checks
+fn check_down_to_the_flop(game: &mut DeadMansHand) {
+    while game.board.is_empty() {
+        let player = game.turn.expect("someone to act");
+        let owes = game.bet_of(player) < game.bet_to_match;
+        act(game, player, if owes { "call" } else { "check" });
+    }
 }
