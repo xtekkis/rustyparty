@@ -24,6 +24,7 @@ mod settings;
 mod setup;
 mod showdown;
 mod side_pot_hands;
+mod split_pot_hands;
 mod split_pots;
 mod turn_and_river;
 mod turns;
