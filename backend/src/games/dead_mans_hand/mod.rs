@@ -221,8 +221,8 @@ impl Game for DeadMansHand {
         self.check_chips();
     }
 
-    fn view_for(&self, _player: PlayerId) -> Value {
-        self.table_view()
+    fn view_for(&self, player: PlayerId) -> Value {
+        self.view_of(player)
     }
 
     fn is_finished(&self) -> bool {

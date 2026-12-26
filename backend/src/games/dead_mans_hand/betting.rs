@@ -194,6 +194,7 @@ impl DeadMansHand {
             .move_chips(Reason::Win { to: winner }, pot)
             .expect("the pot holds exactly the pot");
         self.uncontested_winner = Some(winner);
+        self.round_bets.clear();
     }
 
     // Once the betting is over, the part of the biggest bet nobody else matched goes back to
@@ -217,6 +218,9 @@ impl DeadMansHand {
             .move_chips(Reason::Refund { to: player }, uncalled)
             .expect("their bet is in the pot");
         self.hand_bets.insert(player, biggest - uncalled);
+        // It was bet in the last round, so it comes off that round's bet too
+        let round_bet = self.bet_of(player).saturating_sub(uncalled);
+        self.round_bets.insert(player, round_bet);
     }
 
     // The winner of an uncontested pot turning their cards face up, if they want to. Only

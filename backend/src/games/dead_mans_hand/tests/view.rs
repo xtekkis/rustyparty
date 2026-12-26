@@ -27,7 +27,7 @@ fn the_view_shows_every_seat_with_its_stack_and_bet() {
     };
     assert_eq!(
         seat_of(order[2]),
-        json!({ "player": order[2], "stack": 1980, "state": "in", "bet": 20 })
+        json!({ "player": order[2], "stack": 1980, "state": "in", "bet": 20, "shown": null })
     );
     assert_eq!(seat_of(order[0])["bet"], 0);
 }

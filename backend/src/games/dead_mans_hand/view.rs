@@ -1,4 +1,4 @@
-// What each phone is told: the table everyone can see
+// What each phone is told: the table everyone can see, and their own cards
 use serde_json::{Value, json};
 
 use super::DeadMansHand;
@@ -7,6 +7,19 @@ use super::state::Chips;
 use crate::games::PlayerId;
 
 impl DeadMansHand {
+    // The table, and this player's own two cards. Nobody else's, unless they were shown
+    pub(super) fn view_of(&self, player: PlayerId) -> Value {
+        let mut view = self.table_view();
+        view["your_cards"] = json!(self.hole_codes(player));
+        view
+    }
+
+    // A player's two cards as codes, if they were dealt in
+    fn hole_codes(&self, player: PlayerId) -> Option<Vec<String>> {
+        let hole = self.hole_cards.get(&player)?;
+        Some(hole.iter().map(ToString::to_string).collect())
+    }
+
     // The table as everyone sees it. Seats go clockwise in the order players sat down
     pub(super) fn table_view(&self) -> Value {
         let seats: Vec<Value> = self
@@ -19,6 +32,12 @@ impl DeadMansHand {
                     "stack": seat.stack(),
                     "state": self.seat_state(seat.player),
                     "bet": self.bet_of(seat.player),
+                    // Face up at a showdown, or after an uncontested win if they chose to
+                    "shown": self
+                        .shown
+                        .contains(&seat.player)
+                        .then(|| self.hole_codes(seat.player))
+                        .flatten(),
                 })
             })
             .collect();
@@ -46,11 +65,14 @@ impl DeadMansHand {
     }
 
     // The main pot, then any side pots, from the betting rounds already over. This round's
-    // bets are still in front of the seats
+    // bets are still in front of the seats. None once the pot has been paid out
     fn pots_in_the_middle(&self) -> Vec<Chips> {
         let Some(button) = self.table.button() else {
             return Vec::new();
         };
+        if self.table.pot() == 0 {
+            return Vec::new();
+        }
         let contributions: Vec<Contribution> = self
             .table
             .clockwise_after(button)

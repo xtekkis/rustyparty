@@ -15,6 +15,7 @@ mod evaluator;
 mod flop;
 mod fold;
 mod hint;
+mod hole_cards_view;
 mod ledger;
 mod pots;
 mod raise;
