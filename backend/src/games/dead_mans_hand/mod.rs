@@ -15,6 +15,8 @@ pub mod pots;
 pub mod settings;
 // Showing the hands after the river, and who wins
 mod showdown;
+// What each phone is told
+mod view;
 // The table: who sits where, their chips and the pot
 pub mod state;
 
@@ -26,7 +28,7 @@ use std::time::Duration;
 
 use rand::rngs::StdRng;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use betting::{Blinds, FIRST_BLINDS};
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
@@ -220,7 +222,7 @@ impl Game for DeadMansHand {
     }
 
     fn view_for(&self, _player: PlayerId) -> Value {
-        json!({})
+        self.table_view()
     }
 
     fn is_finished(&self) -> bool {

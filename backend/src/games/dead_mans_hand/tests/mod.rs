@@ -1,6 +1,7 @@
 // Dead Man's Hand tests, one file per part of the game. The helpers they share are here
 use super::*;
 use rand::SeedableRng;
+use serde_json::json;
 
 mod all_in;
 mod betting_rounds;
@@ -31,6 +32,7 @@ mod turns;
 mod turns_after_the_flop;
 mod uncalled;
 mod uncontested;
+mod view;
 
 // Players who just sat down, before the first hand
 fn seated_table(players: &[PlayerId]) -> Table {
