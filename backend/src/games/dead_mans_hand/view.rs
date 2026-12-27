@@ -2,7 +2,9 @@
 use serde_json::{Value, json};
 
 use super::DeadMansHand;
+use super::hint::{aiming_for, have};
 use super::pots::{Contribution, split_into_pots};
+use super::settings::HandHint;
 use super::state::Chips;
 use crate::games::PlayerId;
 
@@ -11,7 +13,27 @@ impl DeadMansHand {
     pub(super) fn view_of(&self, player: PlayerId) -> Value {
         let mut view = self.table_view();
         view["your_cards"] = json!(self.hole_codes(player));
+        view["hint"] = self.hint_for(player);
         view
+    }
+
+    // What this player has, and with the full hint what one more shared card could give them.
+    // Nothing when the host turned the hint off, or for someone not in the hand
+    fn hint_for(&self, player: PlayerId) -> Value {
+        let Some(hole) = self.hole_cards.get(&player) else {
+            return Value::Null;
+        };
+        if !self.still_in(player) {
+            return Value::Null;
+        }
+        match self.hint {
+            HandHint::Off => Value::Null,
+            HandHint::Hand => json!({ "have": have(hole, &self.board) }),
+            HandHint::HandAndAiming => json!({
+                "have": have(hole, &self.board),
+                "aiming_for": aiming_for(hole, &self.board),
+            }),
+        }
     }
 
     // A player's two cards as codes, if they were dealt in

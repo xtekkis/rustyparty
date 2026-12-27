@@ -46,6 +46,16 @@ pub fn aiming_for(hole: &[Card; 2], board: &[Card]) -> Vec<&'static str> {
     names
 }
 
+// The name of the best hand this player has now. Before the flop that's their two cards alone
+pub fn have(hole: &[Card; 2], board: &[Card]) -> &'static str {
+    let seen: Vec<Card> = hole.iter().chain(board).copied().collect();
+    match best_of(&seen) {
+        Some(best) => best.hand.name(),
+        None if hole[0].rank == hole[1].rank => "One pair",
+        None => "High card",
+    }
+}
+
 // Every card this player can't see
 fn unseen(seen: &[Card]) -> impl Iterator<Item = Card> {
     let mut deck = Deck::full();
