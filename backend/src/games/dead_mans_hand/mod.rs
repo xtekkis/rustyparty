@@ -40,6 +40,9 @@ use super::{Game, GameCtx, GameError, GameInfo, PlayerId, Settings, TimerId};
 const MIN_PLAYERS: usize = 2;
 const MAX_PLAYERS: usize = 10;
 
+// Phones send a UUID, 36 characters. Longer ids are refused, since the game keeps recent ones
+const MAX_ACTION_ID_LENGTH: usize = 64;
+
 // Longer than Bad Takes' results, since there are stats to read
 const RESULTS_DURATION: Duration = Duration::from_secs(20);
 
@@ -66,7 +69,7 @@ fn create(settings: &Settings, _deck: Option<&str>) -> Box<dyn Game> {
     ))
 }
 
-// What players can do, sent as {"kind": "fold"} and so on
+// What players can do, sent as {"kind": "fold", "action_id": "..."} and so on
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Action {
@@ -157,19 +160,28 @@ impl DeadMansHand {
         self.first_turn_before_the_flop();
     }
 
-    // What the player asked for
+    // What the player asked for. Every action carries an id the phone made up for it, so a
+    // repeat of the same tap can be recognised
     fn act(
         &mut self,
         player: PlayerId,
         action: Value,
         _ctx: &mut GameCtx,
     ) -> Result<(), GameError> {
+        let action_id = action.get("action_id").and_then(Value::as_str);
+        let action_id = action_id.map(str::to_owned);
         let Ok(action) = serde_json::from_value::<Action>(action) else {
             return Err(GameError {
                 code: "unknown_action",
                 message: "That action doesn't exist in this game",
             });
         };
+        if !action_id.is_some_and(|id| (1..=MAX_ACTION_ID_LENGTH).contains(&id.len())) {
+            return Err(GameError {
+                code: "bad_action_id",
+                message: "Every action needs an action_id of up to 64 characters",
+            });
+        }
         match action {
             Action::Fold => self.fold(player),
             Action::Check => self.check(player),

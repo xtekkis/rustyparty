@@ -69,11 +69,13 @@ fn no_phone_ever_learns_a_card_it_shouldnt() {
             ctx = GameCtx::default();
             let action = next_action(&game, player, step, seed % 2 == 0);
             let tried = action.clone();
-            if game.handle_action(player, action, &mut ctx).is_err() {
+            let refused = game.handle_action(player, with_id(action), &mut ctx);
+            if refused.is_err() {
                 // A raise they couldn't afford, so they call or check instead
                 let owes = game.bet_of(player) < game.bet_to_match;
                 let fallback = json!({ "kind": if owes { "call" } else { "check" } });
-                game.handle_action(player, fallback, &mut ctx).unwrap();
+                game.handle_action(player, with_id(fallback), &mut ctx)
+                    .unwrap();
             }
             let moment = format!("after {tried}, seed {seed}");
             check_everyone(&game, &players, &ctx, &moment);

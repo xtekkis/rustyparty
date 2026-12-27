@@ -2,7 +2,9 @@
 use super::*;
 use rand::SeedableRng;
 use serde_json::json;
+use std::sync::atomic::{AtomicU64, Ordering};
 
+mod action_ids;
 mod all_in;
 mod betting_rounds;
 mod blinds;
@@ -70,5 +72,13 @@ fn from_the_button(game: &DeadMansHand) -> Vec<PlayerId> {
 
 // This player sends an action
 fn send(game: &mut DeadMansHand, player: PlayerId, action: Value) -> Result<(), GameError> {
-    game.handle_action(player, action, &mut GameCtx::default())
+    game.handle_action(player, with_id(action), &mut GameCtx::default())
+}
+
+// The action with a new action_id, the way a phone sends it
+fn with_id(mut action: Value) -> Value {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    action["action_id"] = json!(format!("test-{id}"));
+    action
 }
