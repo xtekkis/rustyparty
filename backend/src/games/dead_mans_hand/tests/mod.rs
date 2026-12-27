@@ -19,6 +19,7 @@ mod hint_view;
 mod hole_cards_view;
 mod ledger;
 mod pots;
+mod privacy;
 mod raise;
 mod reopening;
 mod round_end;
