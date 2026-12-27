@@ -23,7 +23,7 @@ pub mod state;
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
 use rand::rngs::StdRng;
@@ -42,6 +42,8 @@ const MAX_PLAYERS: usize = 10;
 
 // Phones send a UUID, 36 characters. Longer ids are refused, since the game keeps recent ones
 const MAX_ACTION_ID_LENGTH: usize = 64;
+// How many of each player's last action ids are kept to spot repeats
+const RECENT_ACTION_IDS: usize = 16;
 
 // Longer than Bad Takes' results, since there are stats to read
 const RESULTS_DURATION: Duration = Duration::from_secs(20);
@@ -120,6 +122,8 @@ pub struct DeadMansHand {
     uncontested_winner: Option<PlayerId>,
     // Players whose cards everyone can see this hand
     shown: HashSet<PlayerId>,
+    // Each player's last few action ids, oldest first
+    recent_action_ids: HashMap<PlayerId, VecDeque<String>>,
 }
 
 impl DeadMansHand {
@@ -144,6 +148,7 @@ impl DeadMansHand {
             acted: HashSet::new(),
             uncontested_winner: None,
             shown: HashSet::new(),
+            recent_action_ids: HashMap::new(),
         }
     }
 
@@ -176,20 +181,35 @@ impl DeadMansHand {
                 message: "That action doesn't exist in this game",
             });
         };
-        if !action_id.is_some_and(|id| (1..=MAX_ACTION_ID_LENGTH).contains(&id.len())) {
+        let fits = |id: &String| (1..=MAX_ACTION_ID_LENGTH).contains(&id.len());
+        let Some(action_id) = action_id.filter(fits) else {
             return Err(GameError {
                 code: "bad_action_id",
                 message: "Every action needs an action_id of up to 64 characters",
             });
+        };
+        // A double tap, or a resend after reconnecting, of something already done
+        let recent = self.recent_action_ids.entry(player).or_default();
+        if recent.contains(&action_id) {
+            return Ok(());
         }
-        match action {
+        let result = match action {
             Action::Fold => self.fold(player),
             Action::Check => self.check(player),
             Action::Call => self.call(player),
             Action::Raise { to } => self.raise(player, to),
             Action::AllIn => self.all_in(player),
             Action::Show => self.show(player),
+        };
+        // Only what was done is remembered, so a refused action can be tried again
+        if result.is_ok() {
+            let recent = self.recent_action_ids.entry(player).or_default();
+            if recent.len() == RECENT_ACTION_IDS {
+                recent.pop_front();
+            }
+            recent.push_back(action_id);
         }
+        result
     }
 
     // Runs after everything that happens in the game. The chips should always add up, so this
