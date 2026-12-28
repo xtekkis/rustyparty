@@ -13,6 +13,7 @@ mod call;
 mod check;
 mod chips;
 mod dealing;
+mod double_taps;
 mod evaluator;
 mod flop;
 mod fold;
