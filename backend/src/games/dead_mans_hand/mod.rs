@@ -166,6 +166,7 @@ impl DeadMansHand {
         self.shown.clear();
         self.hand_bets.clear();
         self.table.move_button(&mut self.rng);
+        self.blinds = self.blinds_for_now();
         self.post_blinds();
         self.deal_hole_cards();
         self.first_turn_before_the_flop();

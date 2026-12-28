@@ -73,6 +73,7 @@ impl DeadMansHand {
             "min_raise": self.min_raise,
             "blinds": { "small": self.blinds.small, "big": self.blinds.big },
             "minutes_left": self.minutes_left(),
+            "minutes_to_next_level": self.minutes_to_next_level(),
         })
     }
 
