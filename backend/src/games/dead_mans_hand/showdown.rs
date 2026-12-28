@@ -63,6 +63,7 @@ impl DeadMansHand {
         }
         // Every bet has been paid out
         self.round_bets.clear();
+        self.end_hand();
     }
 
     // The best hand this player can make from their cards and the board

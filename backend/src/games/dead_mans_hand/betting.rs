@@ -195,6 +195,7 @@ impl DeadMansHand {
             .expect("the pot holds exactly the pot");
         self.uncontested_winner = Some(winner);
         self.round_bets.clear();
+        self.end_hand();
     }
 
     // Once the betting is over, the part of the biggest bet nobody else matched goes back to

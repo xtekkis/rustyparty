@@ -27,6 +27,9 @@ impl DeadMansHand {
         self.minutes_played += 1;
         if !self.time_is_up() {
             ctx.start_background_timer(MINUTE_TIMER, MINUTE);
+        } else if !self.hand_running {
+            // Between hands, so there's no hand to finish
+            self.finished = true;
         }
     }
 

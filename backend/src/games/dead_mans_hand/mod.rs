@@ -94,6 +94,10 @@ pub struct DeadMansHand {
     length: Duration,
     // Whole minutes gone since the game started, counted by the room's minute timer
     minutes_played: u32,
+    // Between the blinds and the pot being paid
+    hand_running: bool,
+    // Time ran out and the last hand is over
+    finished: bool,
     // How much each player is told about their own cards
     hint: HandHint,
     table: Table,
@@ -137,6 +141,8 @@ impl DeadMansHand {
         DeadMansHand {
             length,
             minutes_played: 0,
+            hand_running: false,
+            finished: false,
             hint,
             table: Table::default(),
             blinds: FIRST_BLINDS,
@@ -158,8 +164,17 @@ impl DeadMansHand {
         }
     }
 
+    // The pot has been paid. If time ran out during the hand, it was the last one
+    pub(super) fn end_hand(&mut self) {
+        self.hand_running = false;
+        if self.time_is_up() {
+            self.finished = true;
+        }
+    }
+
     // Everything that happens before the first player acts
     fn start_hand(&mut self) {
+        self.hand_running = true;
         self.folded.clear();
         self.board.clear();
         self.uncontested_winner = None;
@@ -269,7 +284,7 @@ impl Game for DeadMansHand {
     }
 
     fn is_finished(&self) -> bool {
-        false
+        self.finished
     }
 
     fn results_duration(&self) -> Duration {
