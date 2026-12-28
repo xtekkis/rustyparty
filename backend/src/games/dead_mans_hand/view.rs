@@ -72,6 +72,7 @@ impl DeadMansHand {
             "bet_to_match": self.bet_to_match,
             "min_raise": self.min_raise,
             "blinds": { "small": self.blinds.small, "big": self.blinds.big },
+            "minutes_left": self.minutes_left(),
         })
     }
 

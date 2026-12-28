@@ -12,6 +12,7 @@ mod button;
 mod call;
 mod check;
 mod chips;
+mod clock;
 mod dealing;
 mod double_taps;
 mod evaluator;

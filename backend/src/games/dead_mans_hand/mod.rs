@@ -1,6 +1,8 @@
 // Dead Man's Hand: no-limit Texas Hold'em with play chips, where going broke isn't the end
 // The blinds, and what players can do on their turn
 mod betting;
+// Counting the minutes of the game
+mod clock;
 // Shuffling and dealing the cards
 mod dealing;
 // Which hand wins
@@ -31,6 +33,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use betting::{Blinds, FIRST_BLINDS};
+use clock::MINUTE_TIMER;
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
 use state::{Chips, Table};
 
@@ -89,6 +92,8 @@ enum Action {
 pub struct DeadMansHand {
     // How long until the last hand
     length: Duration,
+    // Whole minutes gone since the game started, counted by the room's minute timer
+    minutes_played: u32,
     // How much each player is told about their own cards
     hint: HandHint,
     table: Table,
@@ -131,6 +136,7 @@ impl DeadMansHand {
     fn new(length: Duration, hint: HandHint, rng: StdRng) -> DeadMansHand {
         DeadMansHand {
             length,
+            minutes_played: 0,
             hint,
             table: Table::default(),
             blinds: FIRST_BLINDS,
@@ -223,8 +229,9 @@ impl DeadMansHand {
 }
 
 impl Game for DeadMansHand {
-    fn start(&mut self, players: &[PlayerId], _ctx: &mut GameCtx) {
+    fn start(&mut self, players: &[PlayerId], ctx: &mut GameCtx) {
         self.table.seat_everyone(players);
+        self.start_clock(ctx);
         self.start_hand();
         self.check_chips();
     }
@@ -241,7 +248,10 @@ impl Game for DeadMansHand {
         result
     }
 
-    fn handle_timer(&mut self, _timer: TimerId, _ctx: &mut GameCtx) {
+    fn handle_timer(&mut self, timer: TimerId, ctx: &mut GameCtx) {
+        if timer == MINUTE_TIMER {
+            self.minute_passed(ctx);
+        }
         self.check_chips();
     }
 
