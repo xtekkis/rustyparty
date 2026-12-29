@@ -11,6 +11,8 @@ pub const MINUTE_TIMER: TimerId = 1;
 // Each turn's timer has its own id from here up, so one for an old turn is ignored
 const TURN_TIMERS_FROM: TimerId = 1000;
 pub const TURN_TIME: Duration = Duration::from_secs(30);
+// A dropped phone gets less, so it never holds the table up for long
+pub const AWAY_TURN_TIME: Duration = Duration::from_secs(10);
 const MINUTE: Duration = Duration::from_secs(60);
 
 // The blinds double at each level: 10/20, 20/40, 40/80, 80/160, 160/320
@@ -36,11 +38,29 @@ impl DeadMansHand {
         }
     }
 
-    // A turn that hasn't been timed yet gets its 30 seconds. It's the countdown phones show
+    // A turn that hasn't been timed yet gets its 30 seconds, or 10 if that player's phone has
+    // dropped. It's the countdown phones show
     pub(super) fn time_the_turn(&mut self, ctx: &mut GameCtx) {
-        if self.turn.is_some() && self.timed_turn != self.turn_number {
+        let Some(player) = self.turn else {
+            return;
+        };
+        if self.timed_turn != self.turn_number {
             self.timed_turn = self.turn_number;
-            ctx.start_timer(self.turn_timer(), TURN_TIME);
+            let time = if self.away.contains(&player) {
+                AWAY_TURN_TIME
+            } else {
+                TURN_TIME
+            };
+            ctx.start_timer(self.turn_timer(), time);
+        }
+    }
+
+    // A phone dropped. If it's their turn, it gets a new, shorter timer, and the old one is
+    // ignored when it goes off
+    pub(super) fn went_away(&mut self, player: PlayerId) {
+        self.away.insert(player);
+        if self.turn == Some(player) {
+            self.turn_number = self.turn_number.wrapping_add(1);
         }
     }
 

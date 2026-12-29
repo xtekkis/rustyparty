@@ -118,6 +118,8 @@ pub struct DeadMansHand {
     turn_number: u32,
     // The turn whose timer has been started
     timed_turn: u32,
+    // Players whose phones have dropped, until they're back
+    away: HashSet<PlayerId>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -158,6 +160,7 @@ impl DeadMansHand {
             turn: None,
             turn_number: 0,
             timed_turn: 0,
+            away: HashSet::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -293,6 +296,17 @@ impl Game for DeadMansHand {
     }
 
     fn player_left(&mut self, _player: PlayerId, ctx: &mut GameCtx) {
+        self.settle(ctx);
+    }
+
+    fn player_away(&mut self, player: PlayerId, ctx: &mut GameCtx) {
+        self.went_away(player);
+        self.settle(ctx);
+    }
+
+    // Back in time for their next turn's full 30 seconds. A turn already running keeps its timer
+    fn player_back(&mut self, player: PlayerId, ctx: &mut GameCtx) {
+        self.away.remove(&player);
         self.settle(ctx);
     }
 
