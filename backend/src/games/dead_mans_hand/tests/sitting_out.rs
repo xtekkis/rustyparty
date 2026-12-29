@@ -1,4 +1,4 @@
-// Three timeouts in a row and a player sits out
+// Three timeouts in a row and a player sits out, until they're back
 use super::*;
 
 // The turn timer runs out for whoever has the turn
@@ -130,4 +130,60 @@ fn no_hand_with_fewer_than_two_players_dealt_in() {
     assert!(!game.hand_running);
     assert!(game.hole_cards.is_empty());
     assert_eq!(game.turn, None);
+}
+
+fn back(game: &mut DeadMansHand, player: PlayerId) -> Result<(), GameError> {
+    send(game, player, json!({ "kind": "back" }))
+}
+
+fn seat_state(game: &DeadMansHand, player: PlayerId) -> Value {
+    let view = game.view_for(player);
+    let seats = view["seats"].as_array().unwrap();
+    seats.iter().find(|seat| seat["player"] == player).unwrap()["state"].clone()
+}
+
+#[test]
+fn i_m_back_deals_them_in_at_the_next_hand() {
+    let mut game = started_game(&[4, 1, 7, 2]);
+    let idle = from_the_button(&game)[3];
+    let_time_run_out(&mut game, idle, 3);
+    next_hand(&mut game);
+    assert!(!game.hole_cards.contains_key(&idle));
+    back(&mut game, idle).unwrap();
+    // Not in the hand already being played
+    assert!(!game.hole_cards.contains_key(&idle));
+    assert_eq!(seat_state(&game, idle), "away");
+    next_hand(&mut game);
+    assert!(game.hole_cards.contains_key(&idle));
+    assert_eq!(seat_state(&game, idle), "in");
+}
+
+#[test]
+fn coming_back_starts_the_timeouts_over() {
+    let mut game = started_game(&[4, 1, 7, 2]);
+    let idle = from_the_button(&game)[3];
+    let_time_run_out(&mut game, idle, 3);
+    back(&mut game, idle).unwrap();
+    next_hand(&mut game);
+    // One more timeout isn't a fourth in a row
+    let_time_run_out(&mut game, idle, 1);
+    assert!(!game.sitting_out.contains(&idle));
+}
+
+#[test]
+fn only_a_player_sitting_out_can_come_back() {
+    let mut game = started_game(&[4, 1, 7]);
+    let error = back(&mut game, 4).unwrap_err();
+    assert_eq!(error.code, "not_sitting_out");
+}
+
+#[test]
+fn coming_back_works_whoever_has_the_turn() {
+    let mut game = started_game(&[4, 1, 7, 2]);
+    game.sitting_out.insert(7);
+    next_hand(&mut game);
+    assert_ne!(game.turn, Some(7));
+    let turn = game.turn;
+    back(&mut game, 7).unwrap();
+    assert_eq!(game.turn, turn);
 }

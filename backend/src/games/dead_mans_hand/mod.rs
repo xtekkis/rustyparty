@@ -86,6 +86,8 @@ enum Action {
     AllIn,
     // Turning your cards face up after everyone else folded
     Show,
+    // I'm back: sitting out ends, and they're dealt in at the next hand
+    Back,
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -187,6 +189,17 @@ impl DeadMansHand {
         }
     }
 
+    // A player sitting out is back. The hand being played goes on without them
+    fn come_back(&mut self, player: PlayerId) -> Result<(), GameError> {
+        if !self.sitting_out.remove(&player) {
+            return Err(GameError {
+                code: "not_sitting_out",
+                message: "You're not sitting out",
+            });
+        }
+        Ok(())
+    }
+
     // Whether this player gets cards in the next hand
     fn dealt_in(&self, player: PlayerId) -> bool {
         !self.sitting_out.contains(&player)
@@ -262,6 +275,7 @@ impl DeadMansHand {
             Action::Raise { to } => self.raise(player, to),
             Action::AllIn => self.all_in(player),
             Action::Show => self.show(player),
+            Action::Back => self.come_back(player),
         };
         // Only what was done is remembered, so a refused action can be tried again
         if result.is_ok() {
