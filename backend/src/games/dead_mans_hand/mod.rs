@@ -114,6 +114,10 @@ pub struct DeadMansHand {
     board: Vec<Card>,
     // Who acts next. None when nobody can
     turn: Option<PlayerId>,
+    // Counts every turn given, so each one's timer has its own id
+    turn_number: u32,
+    // The turn whose timer has been started
+    timed_turn: u32,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -152,6 +156,8 @@ impl DeadMansHand {
             hole_cards: HashMap::new(),
             board: Vec::new(),
             turn: None,
+            turn_number: 0,
+            timed_turn: 0,
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -234,7 +240,14 @@ impl DeadMansHand {
         result
     }
 
-    // Runs after everything that happens in the game. The chips should always add up, so this
+    // Runs after everything that happens in the game: a new turn gets its timer, and the
+    // chips are checked
+    fn settle(&mut self, ctx: &mut GameCtx) {
+        self.time_the_turn(ctx);
+        self.check_chips();
+    }
+
+    // The chips should always add up, so this
     // failing means there's a bug. The game goes on, and the log has every move to find it with
     fn check_chips(&mut self) {
         if !self.chips_are_off && !self.table.chips_add_up() {
@@ -249,7 +262,7 @@ impl Game for DeadMansHand {
         self.table.seat_everyone(players);
         self.start_clock(ctx);
         self.start_hand();
-        self.check_chips();
+        self.settle(ctx);
     }
 
     fn handle_action(
@@ -260,23 +273,27 @@ impl Game for DeadMansHand {
     ) -> Result<(), GameError> {
         let result = self.act(player, action, ctx);
         // Even when it was refused, which shouldn't have moved anything
-        self.check_chips();
+        self.settle(ctx);
         result
     }
 
     fn handle_timer(&mut self, timer: TimerId, ctx: &mut GameCtx) {
         if timer == MINUTE_TIMER {
             self.minute_passed(ctx);
+        } else if timer == self.turn_timer()
+            && let Some(player) = self.turn
+        {
+            self.turn_timed_out(player);
         }
-        self.check_chips();
+        self.settle(ctx);
     }
 
-    fn player_joined(&mut self, _player: PlayerId, _ctx: &mut GameCtx) {
-        self.check_chips();
+    fn player_joined(&mut self, _player: PlayerId, ctx: &mut GameCtx) {
+        self.settle(ctx);
     }
 
-    fn player_left(&mut self, _player: PlayerId, _ctx: &mut GameCtx) {
-        self.check_chips();
+    fn player_left(&mut self, _player: PlayerId, ctx: &mut GameCtx) {
+        self.settle(ctx);
     }
 
     fn view_for(&self, player: PlayerId) -> Value {

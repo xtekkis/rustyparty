@@ -1,13 +1,16 @@
-// The game length clock: the room sends a timer every minute, and the game counts them.
-// The blinds go up with it
+// The game's timers: the game length clock, which the room sends every minute and the game
+// counts, and the blinds that go up with it. And the timer for each turn
 use std::time::Duration;
 
 use super::DeadMansHand;
 use super::betting::Blinds;
-use crate::games::{GameCtx, TimerId};
+use crate::games::{GameCtx, PlayerId, TimerId};
 
-// The one timer that repeats. Turn timers will use other ids
+// The one timer that repeats
 pub const MINUTE_TIMER: TimerId = 1;
+// Each turn's timer has its own id from here up, so one for an old turn is ignored
+const TURN_TIMERS_FROM: TimerId = 1000;
+pub const TURN_TIME: Duration = Duration::from_secs(30);
 const MINUTE: Duration = Duration::from_secs(60);
 
 // The blinds double at each level: 10/20, 20/40, 40/80, 80/160, 160/320
@@ -30,6 +33,31 @@ impl DeadMansHand {
         } else if !self.hand_running {
             // Between hands, so there's no hand to finish
             self.finished = true;
+        }
+    }
+
+    // A turn that hasn't been timed yet gets its 30 seconds. It's the countdown phones show
+    pub(super) fn time_the_turn(&mut self, ctx: &mut GameCtx) {
+        if self.turn.is_some() && self.timed_turn != self.turn_number {
+            self.timed_turn = self.turn_number;
+            ctx.start_timer(self.turn_timer(), TURN_TIME);
+        }
+    }
+
+    // The id of the timer for the turn being played now
+    pub(super) fn turn_timer(&self) -> TimerId {
+        TURN_TIMERS_FROM.wrapping_add(self.turn_number)
+    }
+
+    // Time's up for the player whose turn it is: they check if they can, or fold
+    pub(super) fn turn_timed_out(&mut self, player: PlayerId) {
+        let result = if self.bet_of(player) < self.bet_to_match {
+            self.fold(player)
+        } else {
+            self.check(player)
+        };
+        if let Err(error) = result {
+            tracing::warn!("A timed-out turn couldn't act: {}", error.code);
         }
     }
 

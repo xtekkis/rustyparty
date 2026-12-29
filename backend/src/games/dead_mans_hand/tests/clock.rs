@@ -27,7 +27,8 @@ fn a_minute_passes(game: &mut DeadMansHand) -> GameCtx {
 fn the_clock_starts_with_the_game_without_changing_the_phones_countdown() {
     let (game, ctx) = game_of(40);
     assert_eq!(ctx.background_timers, [(MINUTE_TIMER, MINUTE)]);
-    assert!(ctx.timers.is_empty());
+    // The phones count down to the first turn's timer, never the minute
+    assert!(ctx.timers.iter().all(|&(timer, _)| timer != MINUTE_TIMER));
     assert_eq!(game.minutes_left(), 40);
     assert_eq!(game.view_for(4)["minutes_left"], 40);
 }

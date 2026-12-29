@@ -69,10 +69,8 @@ impl DeadMansHand {
     // Before the flop the player after the big blind goes first. Heads-up that's the button
     pub(super) fn first_turn_before_the_flop(&mut self) {
         let after_big_blind = self.small_blind_steps() + 2;
-        self.turn = self
-            .table
-            .seat_after_button(after_big_blind)
-            .map(|seat| seat.player);
+        let first = self.table.seat_after_button(after_big_blind);
+        self.set_turn(first.map(|seat| seat.player));
     }
 
     // After the flop, and after the turn and the river, the first player still in after the
@@ -82,7 +80,8 @@ impl DeadMansHand {
         let mut after_button = (1..=seats)
             .filter_map(|steps| self.table.seat_after_button(steps))
             .map(|seat| seat.player);
-        self.turn = after_button.find(|&player| self.needs_to_act(player));
+        let first = after_button.find(|&player| self.needs_to_act(player));
+        self.set_turn(first);
     }
 
     // Giving up the hand and any chips already in the pot
@@ -297,6 +296,12 @@ impl DeadMansHand {
 
     // The betting round is over once nobody needs to act: everyone with chips has matched the
     // bet and had their say. Players all in or folded are done already
+    // Whose turn it is now. Each turn is counted, so its timer can be told apart from older ones
+    fn set_turn(&mut self, turn: Option<PlayerId>) {
+        self.turn = turn;
+        self.turn_number = self.turn_number.wrapping_add(1);
+    }
+
     pub(super) fn round_is_over(&self) -> bool {
         let mut seats = self.table.seats().iter();
         !seats.any(|seat| self.needs_to_act(seat.player))
@@ -311,14 +316,15 @@ impl DeadMansHand {
         let seats = self.table.seats().iter();
         let players_in = seats.filter(|seat| self.still_in(seat.player)).count();
         if players_in < 2 {
-            self.turn = None;
+            self.set_turn(None);
             self.win_uncontested();
         } else if self.round_is_over() {
-            self.turn = None;
+            self.set_turn(None);
             self.next_cards();
         } else {
             let mut others = self.table.clockwise_after(current).into_iter();
-            self.turn = others.find(|&player| self.needs_to_act(player));
+            let next = others.find(|&player| self.needs_to_act(player));
+            self.set_turn(next);
         }
     }
 }

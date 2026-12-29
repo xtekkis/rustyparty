@@ -36,6 +36,7 @@ mod side_pot_hands;
 mod split_pot_hands;
 mod split_pots;
 mod turn_and_river;
+mod turn_timer;
 mod turns;
 mod turns_after_the_flop;
 mod uncalled;
