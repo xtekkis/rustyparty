@@ -17,22 +17,24 @@ pub struct Blinds {
 pub const FIRST_BLINDS: Blinds = Blinds { small: 10, big: 20 };
 
 impl DeadMansHand {
-    // How many seats after the button the small blind is: the next one, or with two players
-    // the button itself, as poker does heads-up
-    fn small_blind_steps(&self) -> usize {
-        if self.table.seats().len() == 2 { 0 } else { 1 }
+    // Where the small and big blind sit among the players dealt in, counted from the one after
+    // the button: the next two, or with two players the button itself and then the other, as
+    // poker does heads-up
+    fn blind_places(&self, players: usize) -> (usize, usize) {
+        if players == 2 { (1, 0) } else { (0, 1) }
     }
 
-    // The small blind and then the big blind, in the next seat.
+    // The small blind and then the big blind.
     // Someone with fewer chips than that pays all they have
     pub(super) fn post_blinds(&mut self) {
         self.start_betting_round();
-        let small = self.small_blind_steps();
-        for (steps, blind) in [(small, self.blinds.small), (small + 1, self.blinds.big)] {
-            let Some(seat) = self.table.seat_after_button(steps) else {
+        let players = self.players_from_the_button();
+        let (small, big) = self.blind_places(players.len());
+        for (place, blind) in [(small, self.blinds.small), (big, self.blinds.big)] {
+            let Some(&player) = players.get(place) else {
                 return;
             };
-            let (player, chips) = (seat.player, blind.min(seat.stack()));
+            let chips = blind.min(self.stack_of(player));
             self.put_in(player, chips, true);
         }
         // The full big blind, even when the player in it was short
@@ -68,9 +70,10 @@ impl DeadMansHand {
 
     // Before the flop the player after the big blind goes first. Heads-up that's the button
     pub(super) fn first_turn_before_the_flop(&mut self) {
-        let after_big_blind = self.small_blind_steps() + 2;
-        let first = self.table.seat_after_button(after_big_blind);
-        self.set_turn(first.map(|seat| seat.player));
+        let players = self.players_from_the_button();
+        let (_, big) = self.blind_places(players.len());
+        let first = players.get((big + 1) % players.len().max(1)).copied();
+        self.set_turn(first);
     }
 
     // After the flop, and after the turn and the river, the first player still in after the

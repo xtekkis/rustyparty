@@ -1,6 +1,5 @@
 // Dealing the cards: the hole cards, then the shared ones
 use super::DeadMansHand;
-use crate::games::PlayerId;
 use crate::games::cards::{Card, Deck};
 
 impl DeadMansHand {
@@ -8,11 +7,7 @@ impl DeadMansHand {
     // button, the way a dealer does it
     pub(super) fn deal_hole_cards(&mut self) {
         self.deck = Deck::shuffled(&mut self.rng);
-        let seats = self.table.seats().len();
-        let players: Vec<PlayerId> = (1..=seats)
-            .filter_map(|steps| self.table.seat_after_button(steps))
-            .map(|seat| seat.player)
-            .collect();
+        let players = self.players_from_the_button();
         let mut deal_round = || -> Vec<Card> {
             players
                 .iter()

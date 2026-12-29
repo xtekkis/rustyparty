@@ -120,6 +120,10 @@ pub struct DeadMansHand {
     timed_turn: u32,
     // Players whose phones have dropped, until they're back
     away: HashSet<PlayerId>,
+    // Each player's turns that ran out in a row, until they act again
+    timeouts_in_a_row: HashMap<PlayerId, u32>,
+    // Dealt out of hands after too many timeouts. They keep their stack
+    sitting_out: HashSet<PlayerId>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -161,6 +165,8 @@ impl DeadMansHand {
             turn_number: 0,
             timed_turn: 0,
             away: HashSet::new(),
+            timeouts_in_a_row: HashMap::new(),
+            sitting_out: HashSet::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -181,15 +187,40 @@ impl DeadMansHand {
         }
     }
 
-    // Everything that happens before the first player acts
+    // Whether this player gets cards in the next hand
+    fn dealt_in(&self, player: PlayerId) -> bool {
+        !self.sitting_out.contains(&player)
+    }
+
+    // The players dealt in, starting after the button and ending with it, the order cards and
+    // blinds go round in
+    pub(super) fn players_from_the_button(&self) -> Vec<PlayerId> {
+        let Some(button) = self.table.button() else {
+            return Vec::new();
+        };
+        let mut players = self.table.clockwise_after(button);
+        players.retain(|&player| self.dealt_in(player));
+        players
+    }
+
+    // Everything that happens before the first player acts. With fewer than two players to deal
+    // in, there's no hand
     fn start_hand(&mut self) {
-        self.hand_running = true;
         self.folded.clear();
         self.board.clear();
         self.uncontested_winner = None;
         self.shown.clear();
         self.hand_bets.clear();
-        self.table.move_button(&mut self.rng);
+        self.hole_cards.clear();
+        let seats = self.table.seats().iter();
+        if seats.filter(|seat| self.dealt_in(seat.player)).count() < 2 {
+            self.hand_running = false;
+            return;
+        }
+        self.hand_running = true;
+        let sitting_out = &self.sitting_out;
+        self.table
+            .move_button(&mut self.rng, |player| !sitting_out.contains(&player));
         self.blinds = self.blinds_for_now();
         self.post_blinds();
         self.deal_hole_cards();
@@ -234,6 +265,8 @@ impl DeadMansHand {
         };
         // Only what was done is remembered, so a refused action can be tried again
         if result.is_ok() {
+            // They're here, so their timeouts start over
+            self.timeouts_in_a_row.remove(&player);
             let recent = self.recent_action_ids.entry(player).or_default();
             if recent.len() == RECENT_ACTION_IDS {
                 recent.pop_front();

@@ -78,11 +78,16 @@ impl DeadMansHand {
     }
 
     // What a seat shows next to its stack
+    // Away covers sitting out and a dropped phone, as the kit draws them the same
     fn seat_state(&self, player: PlayerId) -> &'static str {
-        if self.folded.contains(&player) {
+        if self.sitting_out.contains(&player) {
+            "away"
+        } else if self.folded.contains(&player) {
             "folded"
         } else if self.still_in(player) && self.stack_of(player) == 0 {
             "all_in"
+        } else if self.away.contains(&player) {
+            "away"
         } else {
             "in"
         }

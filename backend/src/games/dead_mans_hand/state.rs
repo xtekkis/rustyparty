@@ -77,11 +77,16 @@ impl Table {
             .collect()
     }
 
-    // The button for the next hand: one seat clockwise, or any seat for the first hand
-    pub fn move_button(&mut self, rng: &mut impl Rng) {
+    // The button for the next hand: the next seat clockwise whose player is dealt in, or any
+    // of them for the first hand
+    pub fn move_button(&mut self, rng: &mut impl Rng, dealt_in: impl Fn(PlayerId) -> bool) {
+        let count = self.seats.len();
+        let can_have_it = |seat: &usize| dealt_in(self.seats[*seat].player);
         self.button = match self.button {
-            Some(seat) => Some((seat + 1) % self.seats.len()),
-            None => (0..self.seats.len()).choose(rng),
+            Some(seat) => (1..=count)
+                .map(|steps| (seat + steps) % count)
+                .find(can_have_it),
+            None => (0..count).filter(can_have_it).choose(rng),
         };
     }
 

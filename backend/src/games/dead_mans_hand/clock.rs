@@ -13,6 +13,8 @@ const TURN_TIMERS_FROM: TimerId = 1000;
 pub const TURN_TIME: Duration = Duration::from_secs(30);
 // A dropped phone gets less, so it never holds the table up for long
 pub const AWAY_TURN_TIME: Duration = Duration::from_secs(10);
+// Turns run out this many times in a row and the player sits out from the next hand
+const TIMEOUTS_TO_SIT_OUT: u32 = 3;
 const MINUTE: Duration = Duration::from_secs(60);
 
 // The blinds double at each level: 10/20, 20/40, 40/80, 80/160, 160/320
@@ -69,7 +71,8 @@ impl DeadMansHand {
         TURN_TIMERS_FROM.wrapping_add(self.turn_number)
     }
 
-    // Time's up for the player whose turn it is: they check if they can, or fold
+    // Time's up for the player whose turn it is: they check if they can, or fold. Three times in
+    // a row and they sit out from the next hand
     pub(super) fn turn_timed_out(&mut self, player: PlayerId) {
         let result = if self.bet_of(player) < self.bet_to_match {
             self.fold(player)
@@ -78,6 +81,11 @@ impl DeadMansHand {
         };
         if let Err(error) = result {
             tracing::warn!("A timed-out turn couldn't act: {}", error.code);
+        }
+        let timeouts = self.timeouts_in_a_row.entry(player).or_default();
+        *timeouts += 1;
+        if *timeouts >= TIMEOUTS_TO_SIT_OUT {
+            self.sitting_out.insert(player);
         }
     }
 
