@@ -44,6 +44,7 @@ mod turns;
 mod turns_after_the_flop;
 mod uncalled;
 mod uncontested;
+mod unruly_tables;
 mod view;
 
 // Players who just sat down, before the first hand

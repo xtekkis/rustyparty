@@ -68,12 +68,20 @@ impl DeadMansHand {
         self.round_bets.get(&player).copied().unwrap_or_default()
     }
 
-    // Before the flop the player after the big blind goes first. Heads-up that's the button
+    // Before the flop the player after the big blind goes first. Heads-up that's the button.
+    // Anyone whose blind took every chip they had is skipped, and if that's everyone, the cards
+    // run out
     pub(super) fn first_turn_before_the_flop(&mut self) {
         let players = self.players_from_the_button();
         let (_, big) = self.blind_places(players.len());
-        let first = players.get((big + 1) % players.len().max(1)).copied();
+        let count = players.len();
+        let first = (1..=count)
+            .map(|steps| players[(big + steps) % count])
+            .find(|&player| self.needs_to_act(player));
         self.set_turn(first);
+        if first.is_none() && count >= 2 {
+            self.next_cards();
+        }
     }
 
     // After the flop, and after the turn and the river, the first player still in after the
