@@ -25,17 +25,7 @@ impl DeadMansHand {
             .collect();
         let players = contenders.iter().map(|(player, _)| *player);
         self.shown.extend(players);
-        let contributions: Vec<Contribution> = self
-            .table
-            .clockwise_after(button)
-            .into_iter()
-            .map(|player| Contribution {
-                player,
-                chips: self.hand_bets.get(&player).copied().unwrap_or_default(),
-                still_in: self.still_in(player),
-            })
-            .collect();
-        for pot in split_into_pots(&contributions) {
+        for pot in split_into_pots(&self.contributions(false)) {
             let can_win = contenders
                 .iter()
                 .filter(|(player, _)| pot.eligible.contains(player));
@@ -64,6 +54,36 @@ impl DeadMansHand {
         // Every bet has been paid out
         self.round_bets.clear();
         self.end_hand();
+    }
+
+    // What everyone put in this hand, from the player after the button round to the button,
+    // then anyone who left the table with chips in the pot. Without this round's bets, when
+    // they're still in front of the seats
+    pub(super) fn contributions(&self, without_this_round: bool) -> Vec<Contribution> {
+        let Some(button) = self.table.button() else {
+            return Vec::new();
+        };
+        let mut players = self.table.clockwise_after(button);
+        let mut gone: Vec<PlayerId> = self
+            .hand_bets
+            .keys()
+            .copied()
+            .filter(|player| !players.contains(player))
+            .collect();
+        gone.sort_unstable();
+        players.extend(gone);
+        players
+            .into_iter()
+            .map(|player| {
+                let put_in = self.hand_bets.get(&player).copied().unwrap_or_default();
+                let this_round = without_this_round.then(|| self.bet_of(player));
+                Contribution {
+                    player,
+                    chips: put_in - this_round.unwrap_or_default(),
+                    still_in: self.still_in(player),
+                }
+            })
+            .collect()
     }
 
     // The best hand this player can make from their cards and the board

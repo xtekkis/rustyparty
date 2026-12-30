@@ -214,7 +214,8 @@ impl DeadMansHand {
             return;
         };
         let uncalled = biggest - next.map_or(0, |&(_, chips)| chips);
-        if uncalled == 0 {
+        // A player who folded by leaving left it behind
+        if uncalled == 0 || !self.still_in(player) {
             return;
         }
         self.table
@@ -267,6 +268,23 @@ impl DeadMansHand {
         seats
             .find(|seat| seat.player == player)
             .map_or(0, |seat| seat.stack())
+    }
+
+    // A player who's gone folds on the spot, whoever's turn it is. If that leaves one player in,
+    // they win
+    pub(super) fn fold_out(&mut self, player: PlayerId) {
+        if self.turn == Some(player) {
+            if let Err(error) = self.fold(player) {
+                tracing::warn!("A player leaving couldn't fold: {}", error.code);
+            }
+        } else if self.still_in(player) {
+            self.folded.insert(player);
+            let seats = self.table.seats().iter();
+            if seats.filter(|seat| self.still_in(seat.player)).count() < 2 {
+                self.set_turn(None);
+                self.win_uncontested();
+            }
+        }
     }
 
     fn check_turn(&self, player: PlayerId) -> Result<(), GameError> {

@@ -77,6 +77,25 @@ impl Table {
             .collect()
     }
 
+    // A player gone for good loses their seat. It must be empty: their chips leave through the
+    // ledger first. The button keeps its place, so it moves on to the right player next hand
+    pub fn remove_seat(&mut self, player: PlayerId) {
+        let Some(seat) = self.seats.iter().position(|seat| seat.player == player) else {
+            return;
+        };
+        self.seats.remove(seat);
+        self.button = match self.button {
+            _ if self.seats.is_empty() => None,
+            // A seat before the button: the button is one place further back now
+            Some(button) if seat < button => Some(button - 1),
+            // The button itself: it goes back one, so the next hand's is the seat after theirs
+            Some(button) if seat == button => {
+                Some(button.checked_sub(1).unwrap_or(self.seats.len() - 1))
+            }
+            button => button,
+        };
+    }
+
     // The button for the next hand: the next seat clockwise whose player is dealt in, or any
     // of them for the first hand
     pub fn move_button(&mut self, rng: &mut impl Rng, dealt_in: impl Fn(PlayerId) -> bool) {

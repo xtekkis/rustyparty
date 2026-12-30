@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use super::DeadMansHand;
 use super::hint::{aiming_for, have};
-use super::pots::{Contribution, split_into_pots};
+use super::pots::split_into_pots;
 use super::settings::HandHint;
 use super::state::Chips;
 use crate::games::PlayerId;
@@ -98,24 +98,10 @@ impl DeadMansHand {
     // The main pot, then any side pots, from the betting rounds already over. This round's
     // bets are still in front of the seats. None once the pot has been paid out
     fn pots_in_the_middle(&self) -> Vec<Chips> {
-        let Some(button) = self.table.button() else {
-            return Vec::new();
-        };
         if self.table.pot() == 0 {
             return Vec::new();
         }
-        let contributions: Vec<Contribution> = self
-            .table
-            .clockwise_after(button)
-            .into_iter()
-            .map(|player| Contribution {
-                player,
-                chips: self.hand_bets.get(&player).copied().unwrap_or_default()
-                    - self.bet_of(player),
-                still_in: self.still_in(player),
-            })
-            .collect();
-        split_into_pots(&contributions)
+        split_into_pots(&self.contributions(true))
             .into_iter()
             .map(|pot| pot.chips)
             .collect()

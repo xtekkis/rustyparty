@@ -34,6 +34,7 @@ use serde_json::Value;
 
 use betting::{Blinds, FIRST_BLINDS};
 use clock::MINUTE_TIMER;
+use ledger::Reason;
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
 use state::{Chips, Table};
 
@@ -200,6 +201,25 @@ impl DeadMansHand {
         Ok(())
     }
 
+    // Gone for good. In a hand they fold, and their chips in the pot stay there. Their stack
+    // leaves the table with them, and so does their seat
+    fn leave(&mut self, player: PlayerId) {
+        if !self.table.seats().iter().any(|seat| seat.player == player) {
+            return;
+        }
+        self.fold_out(player);
+        let stack = self.stack_of(player);
+        if stack > 0 {
+            self.table
+                .move_chips(Reason::Leave { from: player }, stack)
+                .expect("their stack is theirs to take");
+        }
+        self.table.remove_seat(player);
+        self.away.remove(&player);
+        self.sitting_out.remove(&player);
+        self.timeouts_in_a_row.remove(&player);
+    }
+
     // Whether this player gets cards in the next hand
     fn dealt_in(&self, player: PlayerId) -> bool {
         !self.sitting_out.contains(&player)
@@ -342,7 +362,8 @@ impl Game for DeadMansHand {
         self.settle(ctx);
     }
 
-    fn player_left(&mut self, _player: PlayerId, ctx: &mut GameCtx) {
+    fn player_left(&mut self, player: PlayerId, ctx: &mut GameCtx) {
+        self.leave(player);
         self.settle(ctx);
     }
 
