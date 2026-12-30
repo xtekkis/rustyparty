@@ -99,7 +99,7 @@ pub struct DeadMansHand {
     minutes_played: u32,
     // Between the blinds and the pot being paid
     hand_running: bool,
-    // Time ran out and the last hand is over
+    // Time ran out and the last hand is over, or too few players are left
     finished: bool,
     // How much each player is told about their own cards
     hint: HandHint,
@@ -218,6 +218,10 @@ impl DeadMansHand {
         self.away.remove(&player);
         self.sitting_out.remove(&player);
         self.timeouts_in_a_row.remove(&player);
+        // Nobody to play against. A dropped phone keeps its seat until the room gives up on it
+        if self.table.seats().len() < MIN_PLAYERS {
+            self.finished = true;
+        }
     }
 
     // Whether this player gets cards in the next hand
