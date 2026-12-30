@@ -351,9 +351,12 @@ impl Game for DeadMansHand {
         self.settle(ctx);
     }
 
-    // Back in time for their next turn's full 30 seconds. A turn already running keeps its timer
+    // Back in time for their next turn's full 30 seconds. A turn already running keeps its
+    // timer. If they sat out while the phone was down, coming back is like tapping I'm back
     fn player_back(&mut self, player: PlayerId, ctx: &mut GameCtx) {
         self.away.remove(&player);
+        self.sitting_out.remove(&player);
+        self.timeouts_in_a_row.remove(&player);
         self.settle(ctx);
     }
 

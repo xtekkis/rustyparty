@@ -1,4 +1,4 @@
-// Three timeouts in a row and a player sits out, until they're back
+// Three timeouts in a row and a player sits out, until they're back or their phone reconnects
 use super::*;
 
 // The turn timer runs out for whoever has the turn
@@ -186,4 +186,33 @@ fn coming_back_works_whoever_has_the_turn() {
     let turn = game.turn;
     back(&mut game, 7).unwrap();
     assert_eq!(game.turn, turn);
+}
+
+#[test]
+fn a_phone_that_reconnects_is_dealt_in_at_the_next_hand() {
+    let mut game = started_game(&[4, 1, 7, 2]);
+    let idle = from_the_button(&game)[3];
+    // Their phone drops and their turns run out until they sit out
+    game.player_away(idle, &mut GameCtx::default());
+    let_time_run_out(&mut game, idle, 3);
+    next_hand(&mut game);
+    assert!(!game.hole_cards.contains_key(&idle));
+    game.player_back(idle, &mut GameCtx::default());
+    assert!(!game.sitting_out.contains(&idle));
+    // Not in the hand already being played
+    assert!(!game.hole_cards.contains_key(&idle));
+    next_hand(&mut game);
+    assert!(game.hole_cards.contains_key(&idle));
+}
+
+#[test]
+fn reconnecting_starts_the_timeouts_over() {
+    let mut game = started_game(&[4, 1, 7, 2]);
+    let idle = from_the_button(&game)[3];
+    game.player_away(idle, &mut GameCtx::default());
+    let_time_run_out(&mut game, idle, 2);
+    game.player_back(idle, &mut GameCtx::default());
+    // Two more aren't the third and fourth in a row
+    let_time_run_out(&mut game, idle, 2);
+    assert!(!game.sitting_out.contains(&idle));
 }
