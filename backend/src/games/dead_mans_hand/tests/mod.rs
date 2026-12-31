@@ -34,6 +34,7 @@ mod seats;
 mod settings;
 mod setup;
 mod showdown;
+mod side_bet;
 mod side_pot_hands;
 mod sitting_out;
 mod split_pot_hands;

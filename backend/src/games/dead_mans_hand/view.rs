@@ -14,6 +14,7 @@ impl DeadMansHand {
         let mut view = self.table_view();
         view["your_cards"] = json!(self.hole_codes(player));
         view["hint"] = self.hint_for(player);
+        view["your_side_bet"] = json!(self.side_bets.get(&player));
         view
     }
 

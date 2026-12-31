@@ -91,6 +91,8 @@ enum Action {
     Show,
     // I'm back: sitting out ends, and they're dealt in at the next hand
     Back,
+    // A dead player's pick for who wins the hand they sit out
+    SideBet { pick: PlayerId },
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -131,6 +133,8 @@ pub struct DeadMansHand {
     sitting_out: HashSet<PlayerId>,
     // Broke at the end of the last hand, so they sit this one out
     dead: HashSet<PlayerId>,
+    // Who each dead player picked to win the hand they're sitting out
+    side_bets: HashMap<PlayerId, PlayerId>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -175,6 +179,7 @@ impl DeadMansHand {
             timeouts_in_a_row: HashMap::new(),
             sitting_out: HashSet::new(),
             dead: HashSet::new(),
+            side_bets: HashMap::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -231,6 +236,7 @@ impl DeadMansHand {
         self.away.remove(&player);
         self.sitting_out.remove(&player);
         self.dead.remove(&player);
+        self.side_bets.remove(&player);
         self.timeouts_in_a_row.remove(&player);
         // Nobody to play against. A dropped phone keeps its seat until the room gives up on it
         if self.table.seats().len() < MIN_PLAYERS {
@@ -239,7 +245,7 @@ impl DeadMansHand {
     }
 
     // Whether this player gets cards in the next hand
-    fn dealt_in(&self, player: PlayerId) -> bool {
+    pub(super) fn dealt_in(&self, player: PlayerId) -> bool {
         !self.sitting_out.contains(&player) && !self.dead.contains(&player)
     }
 
@@ -315,6 +321,7 @@ impl DeadMansHand {
             Action::AllIn => self.all_in(player),
             Action::Show => self.show(player),
             Action::Back => self.come_back(player),
+            Action::SideBet { pick } => self.side_bet(player, pick),
         };
         // Only what was done is remembered, so a refused action can be tried again
         if result.is_ok() {
