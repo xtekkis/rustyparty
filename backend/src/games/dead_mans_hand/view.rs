@@ -78,11 +78,13 @@ impl DeadMansHand {
     }
 
     // What a seat shows next to its stack
-    // Away covers sitting out, waiting for the next hand and a dropped phone, as the kit draws
-    // them the same
+    // Dead is broke and sitting a hand out. Away covers sitting out, waiting for the next hand
+    // and a dropped phone, as the kit draws them the same
     fn seat_state(&self, player: PlayerId) -> &'static str {
         let missing_this_hand = self.hand_running && !self.hole_cards.contains_key(&player);
-        if self.sitting_out.contains(&player) || missing_this_hand {
+        if self.dead.contains(&player) {
+            "dead"
+        } else if self.sitting_out.contains(&player) || missing_this_hand {
             "away"
         } else if self.folded.contains(&player) {
             "folded"

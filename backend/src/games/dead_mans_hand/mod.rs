@@ -129,6 +129,8 @@ pub struct DeadMansHand {
     timeouts_in_a_row: HashMap<PlayerId, u32>,
     // Dealt out of hands after too many timeouts. They keep their stack
     sitting_out: HashSet<PlayerId>,
+    // Broke at the end of the last hand, so they sit this one out
+    dead: HashSet<PlayerId>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -172,6 +174,7 @@ impl DeadMansHand {
             away: HashSet::new(),
             timeouts_in_a_row: HashMap::new(),
             sitting_out: HashSet::new(),
+            dead: HashSet::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -187,6 +190,14 @@ impl DeadMansHand {
     // The pot has been paid. If time ran out during the hand, it was the last one
     pub(super) fn end_hand(&mut self) {
         self.hand_running = false;
+        // Anyone left with no chips is dead, and sits out the next hand
+        self.dead = self
+            .table
+            .seats()
+            .iter()
+            .filter(|seat| seat.stack() == 0)
+            .map(|seat| seat.player)
+            .collect();
         if self.time_is_up() {
             self.finished = true;
         }
@@ -219,6 +230,7 @@ impl DeadMansHand {
         self.table.remove_seat(player);
         self.away.remove(&player);
         self.sitting_out.remove(&player);
+        self.dead.remove(&player);
         self.timeouts_in_a_row.remove(&player);
         // Nobody to play against. A dropped phone keeps its seat until the room gives up on it
         if self.table.seats().len() < MIN_PLAYERS {
@@ -228,7 +240,7 @@ impl DeadMansHand {
 
     // Whether this player gets cards in the next hand
     fn dealt_in(&self, player: PlayerId) -> bool {
-        !self.sitting_out.contains(&player)
+        !self.sitting_out.contains(&player) && !self.dead.contains(&player)
     }
 
     // The players dealt in, starting after the button and ending with it, the order cards and
@@ -257,9 +269,10 @@ impl DeadMansHand {
             return;
         }
         self.hand_running = true;
-        let sitting_out = &self.sitting_out;
-        self.table
-            .move_button(&mut self.rng, |player| !sitting_out.contains(&player));
+        let (sitting_out, dead) = (&self.sitting_out, &self.dead);
+        self.table.move_button(&mut self.rng, |player| {
+            !sitting_out.contains(&player) && !dead.contains(&player)
+        });
         self.blinds = self.blinds_for_now();
         self.post_blinds();
         self.deal_hole_cards();
