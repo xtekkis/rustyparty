@@ -37,6 +37,7 @@ mod side_pot_hands;
 mod sitting_out;
 mod split_pot_hands;
 mod split_pots;
+mod table_average;
 mod too_few_players;
 mod turn_and_river;
 mod turn_timer;

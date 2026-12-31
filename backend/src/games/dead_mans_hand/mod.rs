@@ -3,6 +3,8 @@
 mod betting;
 // Counting the minutes of the game
 mod clock;
+// Coming back after going broke
+mod comeback;
 // Shuffling and dealing the cards
 mod dealing;
 // Which hand wins
