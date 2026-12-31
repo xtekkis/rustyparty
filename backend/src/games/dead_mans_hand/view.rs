@@ -75,6 +75,11 @@ impl DeadMansHand {
             "blinds": { "small": self.blinds.small, "big": self.blinds.big },
             "minutes_left": self.minutes_left(),
             "minutes_to_next_level": self.minutes_to_next_level(),
+            "comebacks": self.comebacks.iter().map(|comeback| json!({
+                "player": comeback.player,
+                "called_it": comeback.called_it,
+                "chips": comeback.chips,
+            })).collect::<Vec<_>>(),
         })
     }
 

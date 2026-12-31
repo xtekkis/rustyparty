@@ -204,6 +204,7 @@ impl DeadMansHand {
             .move_chips(Reason::Win { to: winner }, pot)
             .expect("the pot holds exactly the pot");
         self.uncontested_winner = Some(winner);
+        self.pot_winners.insert(winner);
         self.round_bets.clear();
         self.end_hand();
     }

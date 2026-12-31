@@ -40,6 +40,7 @@ impl DeadMansHand {
                 .collect();
             let count = Chips::try_from(winners.len()).expect("at most 10 players");
             let (share, mut left_over) = (pot.chips / count, pot.chips % count);
+            self.pot_winners.extend(&winners);
             for &winner in &winners {
                 let odd_chip = left_over.min(1);
                 left_over -= odd_chip;

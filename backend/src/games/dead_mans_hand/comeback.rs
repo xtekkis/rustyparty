@@ -1,9 +1,41 @@
 // Coming back from the dead: the side bet, and the table average comebacks are sized from
 use super::DeadMansHand;
+use super::ledger::Reason;
 use super::state::Chips;
 use crate::games::{GameError, PlayerId};
 
+// A dead player rising again, for the announcement
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Comeback {
+    pub player: PlayerId,
+    // Their pick won the hand or a share of it
+    pub called_it: bool,
+    pub chips: Chips,
+}
+
 impl DeadMansHand {
+    // When a hand ends, each dead player whose pick won it, or a share of it, comes back with
+    // 75% of the table average. Players who haven't picked stay dead
+    pub(super) fn settle_side_bets(&mut self) {
+        let average = self.table_average();
+        let mut bets: Vec<(PlayerId, PlayerId)> = self.side_bets.drain().collect();
+        bets.sort_unstable();
+        for (player, pick) in bets {
+            if !self.pot_winners.contains(&pick) {
+                continue;
+            }
+            let chips = average * 3 / 4;
+            self.table
+                .move_chips(Reason::Comeback { to: player }, chips)
+                .expect("a dead player still has a seat");
+            self.comebacks.push(Comeback {
+                player,
+                called_it: true,
+                chips,
+            });
+        }
+    }
+
     // A dead player picks who wins the hand they're sitting out. Once, before or during it
     pub(super) fn side_bet(&mut self, player: PlayerId, pick: PlayerId) -> Result<(), GameError> {
         if !self.dead.contains(&player) {

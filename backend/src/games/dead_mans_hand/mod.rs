@@ -36,6 +36,7 @@ use serde_json::Value;
 
 use betting::{Blinds, FIRST_BLINDS};
 use clock::MINUTE_TIMER;
+use comeback::Comeback;
 use ledger::Reason;
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
 use state::{Chips, Table};
@@ -135,6 +136,10 @@ pub struct DeadMansHand {
     dead: HashSet<PlayerId>,
     // Who each dead player picked to win the hand they're sitting out
     side_bets: HashMap<PlayerId, PlayerId>,
+    // Who won the pot or a share of it this hand, for the side bets
+    pot_winners: HashSet<PlayerId>,
+    // Who came back from the dead when the last hand ended
+    comebacks: Vec<Comeback>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -180,6 +185,8 @@ impl DeadMansHand {
             sitting_out: HashSet::new(),
             dead: HashSet::new(),
             side_bets: HashMap::new(),
+            pot_winners: HashSet::new(),
+            comebacks: Vec::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -195,6 +202,7 @@ impl DeadMansHand {
     // The pot has been paid. If time ran out during the hand, it was the last one
     pub(super) fn end_hand(&mut self) {
         self.hand_running = false;
+        self.settle_side_bets();
         // Anyone left with no chips is dead, and sits out the next hand
         self.dead = self
             .table
@@ -269,6 +277,8 @@ impl DeadMansHand {
         self.shown.clear();
         self.hand_bets.clear();
         self.hole_cards.clear();
+        self.pot_winners.clear();
+        self.comebacks.clear();
         let seats = self.table.seats().iter();
         if seats.filter(|seat| self.dealt_in(seat.player)).count() < 2 {
             self.hand_running = false;
