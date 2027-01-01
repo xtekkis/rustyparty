@@ -14,23 +14,23 @@ pub struct Comeback {
 }
 
 impl DeadMansHand {
-    // When a hand ends, each dead player whose pick won it, or a share of it, comes back with
-    // 75% of the table average. Players who haven't picked stay dead
+    // When a hand ends, each dead player who picked comes back: with 75% of the table average
+    // if their pick won the hand or a share of it, and 50% if not. Players who haven't picked
+    // stay dead
     pub(super) fn settle_side_bets(&mut self) {
         let average = self.table_average();
         let mut bets: Vec<(PlayerId, PlayerId)> = self.side_bets.drain().collect();
         bets.sort_unstable();
         for (player, pick) in bets {
-            if !self.pot_winners.contains(&pick) {
-                continue;
-            }
-            let chips = average * 3 / 4;
+            let called_it = self.pot_winners.contains(&pick);
+            let percent = if called_it { 75 } else { 50 };
+            let chips = average * percent / 100;
             self.table
                 .move_chips(Reason::Comeback { to: player }, chips)
                 .expect("a dead player still has a seat");
             self.comebacks.push(Comeback {
                 player,
-                called_it: true,
+                called_it,
                 chips,
             });
         }

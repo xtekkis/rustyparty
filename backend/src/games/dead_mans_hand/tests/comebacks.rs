@@ -1,4 +1,4 @@
-// Coming back from the dead when the side bet was right
+// Coming back from the dead: 75% for a right call, 50% for a wrong one
 use super::*;
 use crate::games::dead_mans_hand::ledger::{Entry, Reason};
 
@@ -98,14 +98,38 @@ fn a_share_of_a_split_pot_counts_as_right() {
 }
 
 #[test]
-fn a_wrong_call_doesnt_come_back_with_75_percent() {
+fn a_wrong_call_comes_back_with_50_percent() {
     let (mut game, dead) = with_the_button_dead();
     game.start_hand();
     // Someone who folds
     let pick = game.players_from_the_button()[0];
     side_bet(&mut game, dead, pick);
     fold_round(&mut game);
-    assert_ne!(game.stack_of(dead), 1500);
+    assert_eq!(game.stack_of(dead), 1000);
+    assert!(!game.dead.contains(&dead));
+    let expected = json!([{ "player": dead, "called_it": false, "chips": 1000 }]);
+    assert_eq!(game.view_for(pick)["comebacks"], expected);
+    assert!(game.table.chips_add_up());
+    // They're dealt in at the next hand too
+    game.start_hand();
+    assert!(game.hole_cards.contains_key(&dead));
+}
+
+#[test]
+fn a_right_call_and_a_wrong_one_at_the_same_time() {
+    let mut game = started_game(&[4, 1, 7, 2, 9]);
+    let order = from_the_button(&game);
+    for seat in [0, 4] {
+        give_away(&mut game, order[seat], order[2]);
+    }
+    fold_round(&mut game);
+    game.start_hand();
+    let players = game.players_from_the_button();
+    side_bet(&mut game, order[0], players[1]);
+    side_bet(&mut game, order[4], players[0]);
+    fold_round(&mut game);
+    assert_eq!(game.stack_of(order[0]), 1500);
+    assert_eq!(game.stack_of(order[4]), 1000);
 }
 
 #[test]
