@@ -13,6 +13,7 @@ mod call;
 mod check;
 mod chips;
 mod clock;
+mod comeback_hands;
 mod comebacks;
 mod dead;
 mod dealing;
