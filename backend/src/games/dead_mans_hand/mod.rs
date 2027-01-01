@@ -140,6 +140,8 @@ pub struct DeadMansHand {
     pot_winners: HashSet<PlayerId>,
     // Who came back from the dead when the last hand ended
     comebacks: Vec<Comeback>,
+    // Joined the room during the game: they see the table but have no seat yet
+    watching: HashSet<PlayerId>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -187,6 +189,7 @@ impl DeadMansHand {
             side_bets: HashMap::new(),
             pot_winners: HashSet::new(),
             comebacks: Vec::new(),
+            watching: HashSet::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -231,6 +234,7 @@ impl DeadMansHand {
     // Gone for good. In a hand they fold, and their chips in the pot stay there. Their stack
     // leaves the table with them, and so does their seat
     fn leave(&mut self, player: PlayerId) {
+        self.watching.remove(&player);
         if !self.table.seats().iter().any(|seat| seat.player == player) {
             return;
         }
@@ -395,7 +399,12 @@ impl Game for DeadMansHand {
         self.settle(ctx);
     }
 
-    fn player_joined(&mut self, _player: PlayerId, ctx: &mut GameCtx) {
+    // A late joiner watches until they take a seat
+    fn player_joined(&mut self, player: PlayerId, ctx: &mut GameCtx) {
+        let seated = self.table.seats().iter().any(|seat| seat.player == player);
+        if !seated {
+            self.watching.insert(player);
+        }
         self.settle(ctx);
     }
 
