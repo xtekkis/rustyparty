@@ -59,7 +59,15 @@ fn four_all_ins(ranks: [usize; 4]) -> Vec<Chips> {
     }
     assert_eq!(game.table.pot(), 0);
     assert!(game.table.chips_add_up());
-    order.iter().map(|&player| game.stack_of(player)).collect()
+    // What each ends the hand with from the pots, leaving out chips from coming back
+    order
+        .iter()
+        .map(|&player| {
+            let mut comebacks = game.comebacks.iter();
+            let revived = comebacks.find(|comeback| comeback.player == player);
+            game.stack_of(player) - revived.map_or(0, |comeback| comeback.chips)
+        })
+        .collect()
 }
 
 #[test]

@@ -107,9 +107,11 @@ fn all_in_before_the_flop_goes_straight_to_the_showdown() {
     assert_eq!(game.board.len(), 5);
     assert_eq!(game.table.pot(), 0);
     assert_eq!(game.shown.len(), 2);
-    // Every chip is still between the two of them
+    // Every chip bet is still between the two of them. A loser left with nothing comes back
+    // with new chips, so those are left out
     let stacks = [game.stack_of(order[0]), game.stack_of(order[1])];
-    assert_eq!(stacks.iter().sum::<Chips>(), 4000);
+    let revived: Chips = game.comebacks.iter().map(|comeback| comeback.chips).sum();
+    assert_eq!(stacks.iter().sum::<Chips>() - revived, 4000);
     assert!(game.table.chips_add_up());
     // Nobody acts once the hand is over
     assert_eq!(game.turn, None);

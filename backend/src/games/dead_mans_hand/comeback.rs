@@ -8,8 +8,9 @@ use crate::games::{GameError, PlayerId};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Comeback {
     pub player: PlayerId,
-    // Their pick won the hand or a share of it
-    pub called_it: bool,
+    // Whether their pick won the hand or a share of it. None when everyone broke came back at
+    // once, with no side bet
+    pub called_it: Option<bool>,
     pub chips: Chips,
 }
 
@@ -30,7 +31,7 @@ impl DeadMansHand {
                 .expect("a dead player still has a seat");
             self.comebacks.push(Comeback {
                 player,
-                called_it,
+                called_it: Some(called_it),
                 chips,
             });
         }
@@ -64,6 +65,31 @@ impl DeadMansHand {
         }
         self.side_bets.insert(player, pick);
         Ok(())
+    }
+
+    // With fewer than two players holding chips there's no hand to bet on, so everyone broke
+    // comes back at once with 75% of the table average, and no side bet
+    pub(super) fn bring_everyone_back_if_stuck(&mut self) {
+        let seats = self.table.seats().iter();
+        let with_chips = seats.filter(|seat| seat.stack() > 0).count();
+        if with_chips >= 2 || self.dead.is_empty() {
+            return;
+        }
+        let average = self.table_average();
+        let mut dead: Vec<PlayerId> = self.dead.drain().collect();
+        dead.sort_unstable();
+        self.side_bets.clear();
+        for player in dead {
+            let chips = average * 75 / 100;
+            self.table
+                .move_chips(Reason::Comeback { to: player }, chips)
+                .expect("a dead player still has a seat");
+            self.comebacks.push(Comeback {
+                player,
+                called_it: None,
+                chips,
+            });
+        }
     }
 
     // Every chip on the table, stacks and pot, shared between the seated players, broke ones

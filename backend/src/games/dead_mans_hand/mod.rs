@@ -211,6 +211,7 @@ impl DeadMansHand {
             .filter(|seat| seat.stack() == 0)
             .map(|seat| seat.player)
             .collect();
+        self.bring_everyone_back_if_stuck();
         if self.time_is_up() {
             self.finished = true;
         }

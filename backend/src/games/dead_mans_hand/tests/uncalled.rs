@@ -61,7 +61,11 @@ fn a_bigger_all_in_gets_back_what_the_short_caller_couldnt_match() {
     let entries = entries_since(&game, before);
     // Their call, then 1,700 back to the button, then 600 to whoever won
     assert_eq!(entries[1], refund(order[0], 1700));
-    let won: Chips = entries[2..].iter().map(|entry| entry.chips).sum();
+    // Only the wins: a loser left with nothing also gets comeback chips after
+    let wins = entries[2..]
+        .iter()
+        .filter(|entry| matches!(entry.reason, Reason::Win { .. }));
+    let won: Chips = wins.map(|entry| entry.chips).sum();
     assert_eq!(won, 600);
     assert!(game.table.chips_add_up());
 }

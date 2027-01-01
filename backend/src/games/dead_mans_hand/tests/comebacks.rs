@@ -1,4 +1,5 @@
-// Coming back from the dead: 75% for a right call, 50% for a wrong one
+// Coming back from the dead: 75% for a right call, 50% for a wrong one, and everyone at once
+// when fewer than two players have chips
 use super::*;
 use crate::games::dead_mans_hand::ledger::{Entry, Reason};
 
@@ -159,4 +160,80 @@ fn everyone_who_called_it_gets_the_same_75_percent() {
     // Worked out once, before either came back: 10,000 over five seats is 2,000
     assert_eq!(game.stack_of(order[0]), 1500);
     assert_eq!(game.stack_of(order[4]), 1500);
+}
+
+// Known hole cards and all five shared cards, so the hand goes straight to the showdown once
+// its betting is over
+fn deal(game: &mut DeadMansHand, hands: &[(PlayerId, &str)], board: &str) {
+    let cards = |codes: &str| -> Vec<Card> {
+        codes
+            .split_whitespace()
+            .map(|code| code.parse().unwrap())
+            .collect()
+    };
+    for &(player, hole) in hands {
+        game.hole_cards
+            .insert(player, cards(hole).try_into().unwrap());
+    }
+    game.board = cards(board);
+}
+
+#[test]
+fn heads_up_the_loser_comes_back_at_once_with_75_percent() {
+    let mut game = started_game(&[4, 1]);
+    let order = from_the_button(&game);
+    deal(
+        &mut game,
+        &[(order[0], "2c 3d"), (order[1], "Ah As")],
+        "Kd 9s 7h 4c Jd",
+    );
+    act(&mut game, order[0], "all_in");
+    act(&mut game, order[1], "call");
+    // 4,000 over two seats is 2,000, and 75% of that
+    assert_eq!(game.stack_of(order[0]), 1500);
+    assert!(game.dead.is_empty());
+    let expected = json!([{ "player": order[0], "called_it": null, "chips": 1500 }]);
+    assert_eq!(game.view_for(order[0])["comebacks"], expected);
+    game.start_hand();
+    assert!(game.hand_running);
+    assert!(game.hole_cards.contains_key(&order[0]));
+}
+
+#[test]
+fn two_going_broke_in_one_hand_both_come_back_when_one_is_left_with_chips() {
+    let mut game = started_game(&[4, 1, 7]);
+    let order = from_the_button(&game);
+    deal(
+        &mut game,
+        &[
+            (order[0], "2c 3d"),
+            (order[1], "5c 6d"),
+            (order[2], "Ah As"),
+        ],
+        "Kd 9s 7h 4c Jd",
+    );
+    act(&mut game, order[0], "all_in");
+    act(&mut game, order[1], "all_in");
+    act(&mut game, order[2], "call");
+    // 6,000 over three seats is 2,000
+    assert_eq!(game.stack_of(order[0]), 1500);
+    assert_eq!(game.stack_of(order[1]), 1500);
+    assert!(game.table.chips_add_up());
+}
+
+#[test]
+fn with_two_players_still_holding_chips_the_broke_one_stays_dead() {
+    let mut game = started_game(&[4, 1, 7]);
+    let order = from_the_button(&game);
+    deal(
+        &mut game,
+        &[(order[0], "2c 3d"), (order[2], "Ah As")],
+        "Kd 9s 7h 4c Jd",
+    );
+    act(&mut game, order[0], "all_in");
+    act(&mut game, order[1], "fold");
+    act(&mut game, order[2], "call");
+    assert_eq!(game.stack_of(order[0]), 0);
+    assert!(game.dead.contains(&order[0]));
+    assert!(game.comebacks.is_empty());
 }

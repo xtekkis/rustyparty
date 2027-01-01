@@ -81,13 +81,13 @@ fn a_dead_player_who_leaves_is_forgotten() {
 }
 
 #[test]
-fn with_only_one_player_holding_chips_no_hand_is_dealt_yet() {
-    // Everyone broke coming back at once is step 340
+fn with_only_one_player_holding_chips_the_broke_one_is_not_left_dead() {
+    // There's no hand to sit out and bet on, so they come back at once
     let mut game = started_game(&[4, 1]);
     let button = game.table.button().unwrap();
     go_broke(&mut game, button);
     fold_round(&mut game);
+    assert!(game.dead.is_empty());
     game.start_hand();
-    assert!(!game.hand_running);
-    assert_eq!(game.turn, None);
+    assert!(game.hand_running);
 }
