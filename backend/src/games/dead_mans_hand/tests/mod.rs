@@ -25,6 +25,7 @@ mod game_end;
 mod hint;
 mod hint_view;
 mod hole_cards_view;
+mod late_joiner_hands;
 mod late_joiners;
 mod leaving;
 mod ledger;

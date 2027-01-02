@@ -1,4 +1,4 @@
-// Timers, dropped phones, sitting out and leaving, all mixed up over many hands
+// Timers, dropped phones, sitting out, leaving and late joiners, all mixed up over many hands
 use super::*;
 use crate::games::dead_mans_hand::ledger::Reason;
 use rand::RngExt;
@@ -74,8 +74,14 @@ fn unruly_table(seed: u64) -> (DeadMansHand, u32) {
                 match roll {
                     85..=89 => game.player_away(player, &mut ctx),
                     90..=95 => game.player_back(player, &mut ctx),
-                    96..=97 => {
+                    96 => {
                         let _ = send(&mut game, player, json!({ "kind": "back" }));
+                    }
+                    97 => {
+                        // Someone new joins the room and asks for a seat
+                        let newcomer = 100 + u32::try_from(step).unwrap();
+                        game.player_joined(newcomer, &mut ctx);
+                        let _ = send(&mut game, newcomer, json!({ "kind": "join" }));
                     }
                     _ => game.player_left(player, &mut ctx),
                 }
