@@ -39,6 +39,7 @@ use serde_json::Value;
 use betting::{Blinds, FIRST_BLINDS};
 use clock::MINUTE_TIMER;
 use comeback::Comeback;
+use gifts::HeldGift;
 use ledger::Reason;
 use settings::{HandHint, SETTINGS, game_length, hand_hint};
 use state::{Chips, Table};
@@ -150,6 +151,8 @@ pub struct DeadMansHand {
     watching: HashSet<PlayerId>,
     // Watchers who tapped Join table, in the order they tapped, seated at the next hand
     joining: Vec<PlayerId>,
+    // Gifts made during this hand, sent when it ends
+    held_gifts: Vec<HeldGift>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -199,6 +202,7 @@ impl DeadMansHand {
             comebacks: Vec::new(),
             watching: HashSet::new(),
             joining: Vec::new(),
+            held_gifts: Vec::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -214,6 +218,7 @@ impl DeadMansHand {
     // The pot has been paid. If time ran out during the hand, it was the last one
     pub(super) fn end_hand(&mut self) {
         self.hand_running = false;
+        self.send_held_gifts();
         self.settle_side_bets();
         // Anyone left with no chips is dead, and sits out the next hand
         self.dead = self
@@ -245,6 +250,9 @@ impl DeadMansHand {
     fn leave(&mut self, player: PlayerId) {
         self.watching.remove(&player);
         self.joining.retain(|&joiner| joiner != player);
+        // Gifts to or from someone who's gone can't go through
+        self.held_gifts
+            .retain(|gift| gift.from != player && gift.to != player);
         if !self.table.seats().iter().any(|seat| seat.player == player) {
             return;
         }

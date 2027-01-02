@@ -4,9 +4,18 @@ use super::ledger::Reason;
 use super::state::Chips;
 use crate::games::{GameError, PlayerId};
 
+// A gift made during a hand, waiting for it to end
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HeldGift {
+    pub from: PlayerId,
+    pub to: PlayerId,
+    pub chips: Chips,
+}
+
 impl DeadMansHand {
     // One seated player gives another some of their chips, broke players included. Between
-    // hands it goes through at once
+    // hands it goes through at once. During a hand it's held until the hand ends, since chips
+    // being played for can't be given
     pub(super) fn give(
         &mut self,
         giver: PlayerId,
@@ -33,10 +42,12 @@ impl DeadMansHand {
             });
         }
         if self.hand_running {
-            return Err(GameError {
-                code: "hand_running",
-                message: "Chips can be given between hands",
+            self.held_gifts.push(HeldGift {
+                from: giver,
+                to,
+                chips,
             });
+            return Ok(());
         }
         self.table
             .move_chips(Reason::Gift { from: giver, to }, chips)
@@ -47,5 +58,24 @@ impl DeadMansHand {
             self.bring_everyone_back_if_stuck();
         }
         Ok(())
+    }
+
+    // The hand is over: held gifts go through in the order they were made, from the giver's
+    // stack as it is now
+    pub(super) fn send_held_gifts(&mut self) {
+        for gift in std::mem::take(&mut self.held_gifts) {
+            if gift.chips > self.stack_of(gift.from) {
+                continue;
+            }
+            self.table
+                .move_chips(
+                    Reason::Gift {
+                        from: gift.from,
+                        to: gift.to,
+                    },
+                    gift.chips,
+                )
+                .expect("both are seated and the giver has the chips");
+        }
     }
 }
