@@ -52,6 +52,11 @@ impl Table {
         }
     }
 
+    // A late joiner sits down after everyone else, with no chips yet
+    pub fn add_seat(&mut self, player: PlayerId) {
+        self.seats.push(Seat { player, stack: 0 });
+    }
+
     pub fn seats(&self) -> &[Seat] {
         &self.seats
     }

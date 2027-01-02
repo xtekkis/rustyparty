@@ -16,6 +16,7 @@ impl DeadMansHand {
         view["hint"] = self.hint_for(player);
         view["your_side_bet"] = json!(self.side_bets.get(&player));
         view["watching"] = json!(self.watching.contains(&player));
+        view["joining"] = json!(self.joining.contains(&player));
         view
     }
 

@@ -1,7 +1,8 @@
-// Coming back from the dead: the side bet, and the table average comebacks are sized from
-use super::DeadMansHand;
+// Coming back from the dead: the side bet, and the table average comebacks and late joiners
+// are sized from. And late joiners taking a seat
 use super::ledger::Reason;
 use super::state::Chips;
+use super::{DeadMansHand, MAX_PLAYERS};
 use crate::games::{GameError, PlayerId};
 
 // A dead player rising again, for the announcement
@@ -89,6 +90,43 @@ impl DeadMansHand {
                 called_it: None,
                 chips,
             });
+        }
+    }
+
+    // A watcher taps Join table. They're seated when the next hand starts
+    pub(super) fn join_table(&mut self, player: PlayerId) -> Result<(), GameError> {
+        if !self.watching.contains(&player) {
+            return Err(GameError {
+                code: "not_watching",
+                message: "You already have a seat",
+            });
+        }
+        if self.joining.contains(&player) {
+            return Ok(());
+        }
+        if self.table.seats().len() + self.joining.len() >= MAX_PLAYERS {
+            return Err(GameError {
+                code: "table_full",
+                message: "The table is full",
+            });
+        }
+        self.joining.push(player);
+        Ok(())
+    }
+
+    // Everyone who tapped Join table sits down, in the order they tapped, each with 75% of the
+    // table average from before any of them sat
+    pub(super) fn seat_joiners(&mut self) {
+        if self.joining.is_empty() {
+            return;
+        }
+        let chips = self.table_average() * 75 / 100;
+        for player in std::mem::take(&mut self.joining) {
+            self.watching.remove(&player);
+            self.table.add_seat(player);
+            self.table
+                .move_chips(Reason::Join { to: player }, chips)
+                .expect("they just sat down");
         }
     }
 

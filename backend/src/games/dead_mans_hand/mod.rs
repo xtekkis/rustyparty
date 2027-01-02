@@ -94,6 +94,8 @@ enum Action {
     Back,
     // A dead player's pick for who wins the hand they sit out
     SideBet { pick: PlayerId },
+    // A watcher asking for a seat
+    Join,
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -142,6 +144,8 @@ pub struct DeadMansHand {
     comebacks: Vec<Comeback>,
     // Joined the room during the game: they see the table but have no seat yet
     watching: HashSet<PlayerId>,
+    // Watchers who tapped Join table, in the order they tapped, seated at the next hand
+    joining: Vec<PlayerId>,
     // Out of this hand
     folded: HashSet<PlayerId>,
     // What each player has put in during this betting round
@@ -190,6 +194,7 @@ impl DeadMansHand {
             pot_winners: HashSet::new(),
             comebacks: Vec::new(),
             watching: HashSet::new(),
+            joining: Vec::new(),
             folded: HashSet::new(),
             round_bets: HashMap::new(),
             hand_bets: HashMap::new(),
@@ -235,6 +240,7 @@ impl DeadMansHand {
     // leaves the table with them, and so does their seat
     fn leave(&mut self, player: PlayerId) {
         self.watching.remove(&player);
+        self.joining.retain(|&joiner| joiner != player);
         if !self.table.seats().iter().any(|seat| seat.player == player) {
             return;
         }
@@ -283,6 +289,7 @@ impl DeadMansHand {
         self.hand_bets.clear();
         self.hole_cards.clear();
         self.pot_winners.clear();
+        self.seat_joiners();
         self.comebacks.clear();
         let seats = self.table.seats().iter();
         if seats.filter(|seat| self.dealt_in(seat.player)).count() < 2 {
@@ -337,6 +344,7 @@ impl DeadMansHand {
             Action::Show => self.show(player),
             Action::Back => self.come_back(player),
             Action::SideBet { pick } => self.side_bet(player, pick),
+            Action::Join => self.join_table(player),
         };
         // Only what was done is remembered, so a refused action can be tried again
         if result.is_ok() {
