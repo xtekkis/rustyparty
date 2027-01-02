@@ -9,6 +9,8 @@ mod comeback;
 mod dealing;
 // Which hand wins
 pub mod evaluator;
+// Giving chips to another player
+mod gifts;
 // What a player has, and what one more shared card could give them
 pub mod hint;
 // Every move of chips, in order
@@ -96,6 +98,8 @@ enum Action {
     SideBet { pick: PlayerId },
     // A watcher asking for a seat
     Join,
+    // Some of your chips for another player
+    Give { to: PlayerId, chips: Chips },
 }
 
 // The game at the table. Betting and hands come in the next steps
@@ -345,6 +349,7 @@ impl DeadMansHand {
             Action::Back => self.come_back(player),
             Action::SideBet { pick } => self.side_bet(player, pick),
             Action::Join => self.join_table(player),
+            Action::Give { to, chips } => self.give(player, to, chips),
         };
         // Only what was done is remembered, so a refused action can be tried again
         if result.is_ok() {

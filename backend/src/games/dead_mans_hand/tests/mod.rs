@@ -22,6 +22,7 @@ mod evaluator;
 mod flop;
 mod fold;
 mod game_end;
+mod gifts;
 mod hint;
 mod hint_view;
 mod hole_cards_view;
